@@ -63,6 +63,8 @@
   "settings.dontSave": "Don’t Save",
   "settings.replayIntro": "Replay intro",
   "settings.whatsNew": "What's new",
+  "settings.buildDev": "Dev build. Not a release.",
+  "settings.buildUnreleased": "Unreleased. Newer than the latest tag.",
   "onboarding.pitch": "Official site stays underneath. This shell sits on top so a phone works.",
   "onboarding.featWeek": "Week grid",
   "onboarding.featWeekHint": "Mon–Sun lessons, rooms, attendance",

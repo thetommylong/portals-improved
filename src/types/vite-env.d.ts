@@ -10,7 +10,11 @@
 export {};
 
 declare global {
-  const __BUILD__: { commit: string; version: string };
+  const __BUILD__: {
+    commit: string;
+    version: string;
+    channel: "release" | "dev" | "unreleased";
+  };
   interface Window {
     __devtoolsPatchActive?: boolean;
     notify?: (message: string, type?: "info" | "success" | "error") => void;

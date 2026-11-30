@@ -63,6 +63,8 @@
   "settings.dontSave": "Không lưu",
   "settings.replayIntro": "Xem lại hướng dẫn",
   "settings.whatsNew": "Có gì mới",
+  "settings.buildDev": "Bản phát triển. Chưa phải bản phát hành.",
+  "settings.buildUnreleased": "Bản chưa phát hành. Mới hơn thẻ mới nhất.",
   "onboarding.pitch": "Trang gốc vẫn nằm dưới. Shell này đè lên để điện thoại dùng được.",
   "onboarding.featWeek": "Lưới tuần",
   "onboarding.featWeekHint": "Buổi học, phòng, điểm danh T2–CN",
