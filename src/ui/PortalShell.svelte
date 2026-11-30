@@ -76,6 +76,8 @@
   let name = $state("");
   let rollNumber = $state("");
   let avatar = $state<string | null>(null);
+  /** Bumped after reauth so profile/context effects refetch with a fresh bearer. */
+  let sessionEpoch = $state(0);
   let onboardingOverviewOpen = $state(false);
   let onboardingTourOpen = $state(false);
   let notifOpen = $state(false);
@@ -220,6 +222,7 @@
             notify(t("toast.authFailed"), "error");
             throw new Error("reauth failed");
           }
+          sessionEpoch += 1;
           notify(t("toast.authRestored"), "success");
         },
       });
@@ -234,24 +237,46 @@
 
   $effect(() => {
     void userId;
-    runtime.adapter
-      .getUserById(userId)
-      .then((user) => {
-        name = user.name;
-        rollNumber = user.rollNumber;
-      })
-      .catch(() => {
-        notify(t("toast.profileFailed"), "error");
-      });
+    void sessionEpoch;
+    let cancelled = false;
+    let attempts = 0;
+    const maxAttempts = 8;
 
-    runtime.adapter.getUserImage(userId).then((image) => {
-      if (image) avatar = image;
-    });
+    const loadProfile = () => {
+      attempts += 1;
+      runtime.adapter
+        .getUserById(userId)
+        .then((user) => {
+          if (cancelled) return;
+          name = user.name;
+          rollNumber = user.rollNumber;
+        })
+        .catch(() => {
+          if (cancelled) return;
+          // Cache-boot can mount before OIDC lands; retry with backoff.
+          if (attempts < maxAttempts) {
+            const delay = Math.min(250 * 2 ** (attempts - 1), 4_000);
+            setTimeout(loadProfile, delay);
+            return;
+          }
+          notify(t("toast.profileFailed"), "error");
+        });
+
+      runtime.adapter.getUserImage(userId).then((image) => {
+        if (!cancelled && image) avatar = image;
+      });
+    };
+
+    loadProfile();
+    return () => {
+      cancelled = true;
+    };
   });
 
   $effect(() => {
     if (!runtime.adapter.features.notifications) return;
     void userId;
+    void sessionEpoch;
     return startNotificationPoller({
       userId,
       onUnread: (n) => {
@@ -262,6 +287,7 @@
 
   $effect(() => {
     void userId;
+    void sessionEpoch;
     runtime.adapter.getStudentContext().then(async (ctx) => {
       let termId = "";
       let termName = "Current Term";
