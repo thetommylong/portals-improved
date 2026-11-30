@@ -47,6 +47,7 @@ import {
 } from "./fsp-auth-token";
 import { REAUTH_POPUP_NAME } from "../gate";
 import { compactFspToolResult } from "./fsp-tool-compact";
+import { cachedStudentIdFromPageCache } from "../../pageCache";
 import { pathSegment } from "../path-segment";
 
 const BASE = "https://api.fpt.edu.vn/fsp/api";
@@ -261,20 +262,21 @@ export class FspLiveAdapter implements PortalAdapter {
   private eduNextLiteCampusCode: string | null = null;
 
   /**
-   * Resolve a user id for shell boot. Expired tokens still count — inject with
-   * page cache and let the reauth banner refresh the session. Only polls when
-   * no token payload exists yet (first SSO race).
+   * Resolve a user id for shell boot. Expired / missing tokens still count when
+   * page cache has a student id — inject and let the reauth banner refresh.
+   * Only polls when neither JWT nor cache yields an id (first SSO race).
    */
   waitForValidSession(timeoutMs: number): Promise<string | null> {
     const startedAt = Date.now();
     const tryUserId = (): string | null => {
       const payload = getTokenPayload();
-      if (!payload) return null;
-      // FSP JWTs sometimes put numeric ids in `userId` / `sub`.
-      const raw = payload.userId ?? payload.sub;
-      if (typeof raw === "string" && raw) return raw;
-      if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
-      return null;
+      if (payload) {
+        // FSP JWTs sometimes put numeric ids in `userId` / `sub`.
+        const raw = payload.userId ?? payload.sub;
+        if (typeof raw === "string" && raw) return raw;
+        if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
+      }
+      return cachedStudentIdFromPageCache();
     };
 
     const immediate = tryUserId();

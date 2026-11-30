@@ -137,4 +137,28 @@ describe("FspLiveAdapter.waitForValidSession", () => {
     const adapter = new FspLiveAdapter();
     await expect(adapter.waitForValidSession(5_000)).resolves.toBe("42");
   });
+
+  it("boots from pi:cache student id when JWT is missing", async () => {
+    vi.stubGlobal(
+      "localStorage",
+      memoryStorage({
+        "pi:cache:cal:cached-uid:index": "{}",
+        "pi:cache:standing:cached-uid": "{}",
+      }),
+    );
+    vi.stubGlobal("sessionStorage", memoryStorage());
+    vi.stubGlobal("document", {
+      querySelector: () => null,
+      cookie: "",
+    });
+    vi.stubGlobal("window", {
+      location: { protocol: "https:", hostname: "fsp.fpt.edu.vn" },
+    });
+
+    const { FspLiveAdapter } = await import("./fsp-live");
+    const adapter = new FspLiveAdapter();
+    await expect(adapter.waitForValidSession(5_000)).resolves.toBe(
+      "cached-uid",
+    );
+  });
 });
