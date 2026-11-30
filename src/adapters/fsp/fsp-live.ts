@@ -47,6 +47,10 @@ import {
 } from "./fsp-auth-token";
 import { REAUTH_POPUP_NAME } from "../gate";
 import { compactFspToolResult } from "./fsp-tool-compact";
+import {
+  dismissInterruptedAuthStatus,
+  isAuthStatusRetryWall,
+} from "./fsp-reauth-popup";
 import { cachedStudentIdFromPageCache } from "../../pageCache";
 import { pathSegment } from "../path-segment";
 
@@ -314,14 +318,31 @@ export class FspLiveAdapter implements PortalAdapter {
   reauthenticate(
     timeoutMs: number = DEFAULT_REAUTH_TIMEOUT_MS,
   ): Promise<boolean> {
+    const rootUrl = reauthPopupUrl();
+    // Named popup reuses sessionStorage — clear leftover "login pending" so FSP
+    // does not open on #/auth/status?reason=interrupted.
+    try {
+      sessionStorage.removeItem("fsp.auth.login-pending.v1");
+    } catch {
+      // ignore
+    }
+
     const popup = window.open(
-      reauthPopupUrl(),
+      rootUrl,
       REAUTH_POPUP_NAME,
       "popup=yes,width=480,height=720",
     );
     if (!popup) return Promise.resolve(false);
 
+    // Named window keeps its own sessionStorage across opens.
+    try {
+      popup.sessionStorage.removeItem("fsp.auth.login-pending.v1");
+    } catch {
+      // Cross-origin or inaccessible — tick will retry while same-origin.
+    }
+
     const startedAt = Date.now();
+    let statusWallHandled = false;
     return new Promise((resolve) => {
       const finish = (ok: boolean) => {
         try {
@@ -338,6 +359,19 @@ export class FspLiveAdapter implements PortalAdapter {
           if (popup.closed) {
             finish(false);
             return;
+          }
+          try {
+            const hash = popup.location.hash || "";
+            if (isAuthStatusRetryWall(hash)) {
+              if (!statusWallHandled) {
+                statusWallHandled = true;
+                dismissInterruptedAuthStatus(popup);
+              }
+            } else {
+              statusWallHandled = false;
+            }
+          } catch {
+            // location may throw cross-origin; token copy still attempted below.
           }
           if (copyFreshOidcBlobs(popup.sessionStorage, sessionStorage)) {
             finish(true);
