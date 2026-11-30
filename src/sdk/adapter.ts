@@ -72,6 +72,7 @@ export interface PortalAdapter {
   readonly hosts: readonly string[];
   readonly features: AdapterFeatures;
 
+  /** User id for shell boot — may come from an expired JWT (reauth handles refresh). */
   waitForValidSession(timeoutMs: number): Promise<string | null>;
   /** Single subscriber; live adapter fires when the bearer is unusable. Pass null to clear. */
   onAuthRequired(handler: (() => void) | null): void;

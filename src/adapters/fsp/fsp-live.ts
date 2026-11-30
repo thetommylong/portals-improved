@@ -260,20 +260,33 @@ export class FspLiveAdapter implements PortalAdapter {
 
   private eduNextLiteCampusCode: string | null = null;
 
+  /**
+   * Resolve a user id for shell boot. Expired tokens still count — inject with
+   * page cache and let the reauth banner refresh the session. Only polls when
+   * no token payload exists yet (first SSO race).
+   */
   waitForValidSession(timeoutMs: number): Promise<string | null> {
     const startedAt = Date.now();
-    const immediate = getTokenPayload();
-    if (immediate && !isTokenExpired(immediate)) {
-      return Promise.resolve(immediate.userId as string);
-    }
+    const tryUserId = (): string | null => {
+      const payload = getTokenPayload();
+      if (!payload) return null;
+      // FSP JWTs sometimes put numeric ids in `userId` / `sub`.
+      const raw = payload.userId ?? payload.sub;
+      if (typeof raw === "string" && raw) return raw;
+      if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
+      return null;
+    };
+
+    const immediate = tryUserId();
+    if (immediate) return Promise.resolve(immediate);
 
     return new Promise((resolve) => {
       let delay = 250;
 
       const tick = () => {
-        const payload = getTokenPayload();
-        if (payload && !isTokenExpired(payload)) {
-          resolve(payload.userId as string);
+        const id = tryUserId();
+        if (id) {
+          resolve(id);
           return;
         }
         if (Date.now() - startedAt > timeoutMs) {

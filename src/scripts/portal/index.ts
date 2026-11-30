@@ -47,7 +47,7 @@ function boot(userId: string) {
     // Vite HMR sheetsMap valid). Orphan `@import` sheets with null ownerNode
     // are disabled inside stripHostStylesheets.
     //
-    // First login can wipe our styles during waitForValidSession; reload then
+    // First SSO can wipe our styles while we poll for a token; reload then
     // works because CSS is flushed again onto a clean head. If takeOwn finds
     // nothing, replay the gate-time flush from memory.
     const ownStyles = takeOwnStyleElements();

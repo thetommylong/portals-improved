@@ -76,7 +76,7 @@ export function flushPendingCss(): void {
 /**
  * Re-apply CSS remembered from {@link flushPendingCss}.
  * Used when host strip finds no marked nodes (e.g. portal wiped `<head>` during
- * `waitForValidSession` before first boot).
+ * first-SSO wait before first boot).
  */
 export function reinjectFlushedCss(): void {
   for (const css of flushedCss) injectCss(css);
