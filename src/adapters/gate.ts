@@ -19,9 +19,25 @@ export function hasLiveAdapter(): boolean {
   return matchesHost(window.location.hostname, LIVE_HOST_FRAGMENTS);
 }
 
-/** True inside the named reauth popup (opener sets `window.name`). */
+/**
+ * True inside the live SSO popup (`window.open(..., REAUTH_POPUP_NAME)`).
+ * `window.name` persists across navigations/reloads, so require a live opener —
+ * otherwise a leftover name permanently disables the shell in that tab.
+ */
 export function isReauthPopup(): boolean {
-  return window.name === REAUTH_POPUP_NAME;
+  if (window.name !== REAUTH_POPUP_NAME) return false;
+  try {
+    if (window.opener != null && !window.opener.closed) return true;
+  } catch {
+    // Cross-origin opener access can throw; still a popup if name matches mid-SSO.
+    return true;
+  }
+  try {
+    window.name = "";
+  } catch {
+    // ignore
+  }
+  return false;
 }
 
 /**

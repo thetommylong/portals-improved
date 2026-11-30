@@ -455,6 +455,15 @@
             <p class="about-detail">
               v{__BUILD__.version} · {__BUILD__.commit}
             </p>
+            {#if __BUILD__.channel === "dev"}
+              <p class="about-channel" role="status">
+                {t("settings.buildDev")}
+              </p>
+            {:else if __BUILD__.channel === "unreleased"}
+              <p class="about-channel" role="status">
+                {t("settings.buildUnreleased")}
+              </p>
+            {/if}
             <p class="about-disclaimer">{t("settings.disclaimer")}</p>
             <div class="about-actions">
               <a
@@ -916,10 +925,19 @@
   }
 
   .about-detail {
-    margin: 0 0 8px;
+    margin: 0 0 4px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
     font-size: 12px;
     color: var(--text-secondary);
+  }
+
+  .about-channel {
+    margin: 0 0 8px;
+    max-width: 28ch;
+    font-family: "Google Sans Flex", system-ui, sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--warning-ink);
   }
 
   .about-disclaimer {

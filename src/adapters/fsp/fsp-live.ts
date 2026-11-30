@@ -47,6 +47,11 @@ import {
 } from "./fsp-auth-token";
 import { REAUTH_POPUP_NAME } from "../gate";
 import { compactFspToolResult } from "./fsp-tool-compact";
+import {
+  dismissInterruptedAuthStatus,
+  isAuthStatusRetryWall,
+} from "./fsp-reauth-popup";
+import { cachedStudentIdFromPageCache } from "../../pageCache";
 import { pathSegment } from "../path-segment";
 
 const BASE = "https://api.fpt.edu.vn/fsp/api";
@@ -260,20 +265,34 @@ export class FspLiveAdapter implements PortalAdapter {
 
   private eduNextLiteCampusCode: string | null = null;
 
+  /**
+   * Resolve a user id for shell boot. Expired / missing tokens still count when
+   * page cache has a student id — inject and let the reauth banner refresh.
+   * Only polls when neither JWT nor cache yields an id (first SSO race).
+   */
   waitForValidSession(timeoutMs: number): Promise<string | null> {
     const startedAt = Date.now();
-    const immediate = getTokenPayload();
-    if (immediate && !isTokenExpired(immediate)) {
-      return Promise.resolve(immediate.userId as string);
-    }
+    const tryUserId = (): string | null => {
+      const payload = getTokenPayload();
+      if (payload) {
+        // FSP JWTs sometimes put numeric ids in `userId` / `sub`.
+        const raw = payload.userId ?? payload.sub;
+        if (typeof raw === "string" && raw) return raw;
+        if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
+      }
+      return cachedStudentIdFromPageCache();
+    };
+
+    const immediate = tryUserId();
+    if (immediate) return Promise.resolve(immediate);
 
     return new Promise((resolve) => {
       let delay = 250;
 
       const tick = () => {
-        const payload = getTokenPayload();
-        if (payload && !isTokenExpired(payload)) {
-          resolve(payload.userId as string);
+        const id = tryUserId();
+        if (id) {
+          resolve(id);
           return;
         }
         if (Date.now() - startedAt > timeoutMs) {
@@ -299,14 +318,31 @@ export class FspLiveAdapter implements PortalAdapter {
   reauthenticate(
     timeoutMs: number = DEFAULT_REAUTH_TIMEOUT_MS,
   ): Promise<boolean> {
+    const rootUrl = reauthPopupUrl();
+    // Named popup reuses sessionStorage — clear leftover "login pending" so FSP
+    // does not open on #/auth/status?reason=interrupted.
+    try {
+      sessionStorage.removeItem("fsp.auth.login-pending.v1");
+    } catch {
+      // ignore
+    }
+
     const popup = window.open(
-      reauthPopupUrl(),
+      rootUrl,
       REAUTH_POPUP_NAME,
       "popup=yes,width=480,height=720",
     );
     if (!popup) return Promise.resolve(false);
 
+    // Named window keeps its own sessionStorage across opens.
+    try {
+      popup.sessionStorage.removeItem("fsp.auth.login-pending.v1");
+    } catch {
+      // Cross-origin or inaccessible — tick will retry while same-origin.
+    }
+
     const startedAt = Date.now();
+    let statusWallHandled = false;
     return new Promise((resolve) => {
       const finish = (ok: boolean) => {
         try {
@@ -323,6 +359,19 @@ export class FspLiveAdapter implements PortalAdapter {
           if (popup.closed) {
             finish(false);
             return;
+          }
+          try {
+            const hash = popup.location.hash || "";
+            if (isAuthStatusRetryWall(hash)) {
+              if (!statusWallHandled) {
+                statusWallHandled = true;
+                dismissInterruptedAuthStatus(popup);
+              }
+            } else {
+              statusWallHandled = false;
+            }
+          } catch {
+            // location may throw cross-origin; token copy still attempted below.
           }
           if (copyFreshOidcBlobs(popup.sessionStorage, sessionStorage)) {
             finish(true);

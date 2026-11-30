@@ -91,3 +91,74 @@ describe("FspLiveAdapter.reauthenticate", () => {
     await expect(adapter.reauthenticate(500)).resolves.toBe(false);
   });
 });
+
+describe("FspLiveAdapter.waitForValidSession", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.unstubAllGlobals();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("boots immediately from an expired JWT userId", async () => {
+    const expired = fakeJwt({ exp: 1, userId: "cached-user" });
+    vi.stubGlobal("localStorage", memoryStorage({ access_token: expired }));
+    vi.stubGlobal("sessionStorage", memoryStorage());
+    vi.stubGlobal("document", {
+      querySelector: () => null,
+      cookie: "",
+    });
+    vi.stubGlobal("window", {
+      location: { protocol: "https:", hostname: "fsp.fpt.edu.vn" },
+    });
+
+    const { FspLiveAdapter } = await import("./fsp-live");
+    const adapter = new FspLiveAdapter();
+    await expect(adapter.waitForValidSession(5_000)).resolves.toBe(
+      "cached-user",
+    );
+  });
+
+  it("coerces numeric JWT userId for boot", async () => {
+    const expired = fakeJwt({ exp: 1, userId: 42 });
+    vi.stubGlobal("localStorage", memoryStorage({ access_token: expired }));
+    vi.stubGlobal("sessionStorage", memoryStorage());
+    vi.stubGlobal("document", {
+      querySelector: () => null,
+      cookie: "",
+    });
+    vi.stubGlobal("window", {
+      location: { protocol: "https:", hostname: "fsp.fpt.edu.vn" },
+    });
+
+    const { FspLiveAdapter } = await import("./fsp-live");
+    const adapter = new FspLiveAdapter();
+    await expect(adapter.waitForValidSession(5_000)).resolves.toBe("42");
+  });
+
+  it("boots from pi:cache student id when JWT is missing", async () => {
+    vi.stubGlobal(
+      "localStorage",
+      memoryStorage({
+        "pi:cache:cal:cached-uid:index": "{}",
+        "pi:cache:standing:cached-uid": "{}",
+      }),
+    );
+    vi.stubGlobal("sessionStorage", memoryStorage());
+    vi.stubGlobal("document", {
+      querySelector: () => null,
+      cookie: "",
+    });
+    vi.stubGlobal("window", {
+      location: { protocol: "https:", hostname: "fsp.fpt.edu.vn" },
+    });
+
+    const { FspLiveAdapter } = await import("./fsp-live");
+    const adapter = new FspLiveAdapter();
+    await expect(adapter.waitForValidSession(5_000)).resolves.toBe(
+      "cached-uid",
+    );
+  });
+});

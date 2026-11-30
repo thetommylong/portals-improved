@@ -12,11 +12,22 @@ vi.stubGlobal("GM_setValue", (key: string, value: string) => {
   store.set(key, value);
 });
 
-function stubLocation(hostname: string, search = "", name = ""): void {
-  vi.stubGlobal("window", {
+function stubLocation(
+  hostname: string,
+  search = "",
+  name = "",
+  opener: Window | null = null,
+): void {
+  const win: {
+    name: string;
+    opener: Window | null;
+    location: { hostname: string; search: string };
+  } = {
     name,
+    opener,
     location: { hostname, search },
-  });
+  };
+  vi.stubGlobal("window", win);
 }
 
 describe("gate", () => {
@@ -72,12 +83,21 @@ describe("gate", () => {
     expect(shouldBoot()).toBe(true);
   });
 
-  it("stays idle in the named reauth popup even on live hosts", async () => {
-    stubLocation("fsp.fpt.edu.vn", "", "fsp-reauth");
+  it("stays idle in the named reauth popup while opener is alive", async () => {
+    const opener = { closed: false } as Window;
+    stubLocation("fsp.fpt.edu.vn", "", "fsp-reauth", opener);
     const { shouldBoot, isReauthPopup, REAUTH_POPUP_NAME } =
       await import("./gate");
     expect(REAUTH_POPUP_NAME).toBe("fsp-reauth");
     expect(isReauthPopup()).toBe(true);
     expect(shouldBoot()).toBe(false);
+  });
+
+  it("clears a stale reauth window.name and boots on live hosts", async () => {
+    stubLocation("fsp.fpt.edu.vn", "", "fsp-reauth", null);
+    const { shouldBoot, isReauthPopup } = await import("./gate");
+    expect(isReauthPopup()).toBe(false);
+    expect(shouldBoot()).toBe(true);
+    expect(window.name).toBe("");
   });
 });

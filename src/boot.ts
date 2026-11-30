@@ -8,13 +8,13 @@ import { matchesHost } from "./sdk/adapter";
 const log = createLogger("boot");
 
 export async function boot(): Promise<void> {
-  if (import.meta.env.DEV) {
-    console.log(
-      `%c portals-improved v${__BUILD__.version} (${__BUILD__.commit}) — AGPL-3.0-only`,
-      "color:#cba6f7;font-weight:bold",
-    );
-    console.log("https://github.com/thetommylong/portals-improved");
-  }
+  const channel =
+    __BUILD__.channel !== "release" ? ` · ${__BUILD__.channel}` : "";
+  console.log(
+    `%c portals-improved v${__BUILD__.version} (${__BUILD__.commit})${channel} — AGPL-3.0-only`,
+    "color:#cba6f7;font-weight:bold",
+  );
+  console.log("https://github.com/thetommylong/portals-improved");
 
   // Side-effect: resolve runtime adapter (live or mock).
   await import("./adapters/runtime.svelte");
@@ -38,7 +38,7 @@ export async function boot(): Promise<void> {
     if (typeof mod.default === "function") {
       try {
         await (mod.default as () => Promise<void>)();
-        log.log(`loaded ${path}!`);
+        log.debug(`loaded ${path}!`);
       } catch (err) {
         log.error(`failed to initialize ${path}:`, err);
       }

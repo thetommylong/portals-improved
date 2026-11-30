@@ -8,6 +8,7 @@
     "moduleResolution": "nodenext"
   },
   "include": [
+    "build-meta.ts",
     "vite.config.ts",
     "vite.site.config.ts",
     "vitest.config.ts",

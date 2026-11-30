@@ -4,8 +4,7 @@
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import monkey from "vite-plugin-monkey";
-import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readBuildMeta } from "./build-meta.js";
 
 /** Keep in sync with keys in `src/css-inject.ts`. */
 const PENDING_CSS_KEY = "__portalsImprovedPendingCss";
@@ -36,30 +35,10 @@ function jsCodeStringLiteral(value: string): string {
   );
 }
 
-const pkg = JSON.parse(
-  readFileSync(new URL("./package.json", import.meta.url), "utf8"),
-) as {
-  version?: string;
-};
-
-function shortCommit(): string {
-  try {
-    return execSync("git rev-parse --short HEAD", {
-      stdio: ["ignore", "pipe", "ignore"],
-    })
-      .toString()
-      .trim();
-  } catch {
-    return "dev";
-  }
-}
-
-const build = { commit: shortCommit(), version: pkg.version ?? "0.0.0" };
-
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   define: {
-    __BUILD__: JSON.stringify(build),
+    __BUILD__: JSON.stringify(readBuildMeta(mode)),
   },
   build: {
     // Explicit: production userscript should stay compacted (managers store raw).
@@ -116,4 +95,4 @@ export default defineConfig({
   server: {
     hmr: false,
   },
-});
+}));
