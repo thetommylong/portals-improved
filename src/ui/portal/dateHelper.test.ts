@@ -8,6 +8,7 @@ import {
   centuryStart,
   decadeStart,
   decadeYears,
+  formatPortalDate,
   getWeek,
   monthGrid,
   sameDay,
@@ -43,6 +44,17 @@ describe("sameWeek", () => {
     expect(sameWeek(mon, fri)).toBe(true);
     expect(sameWeek(mon, next)).toBe(false);
     expect(sameDay(mon, mon)).toBe(true);
+  });
+});
+
+describe("formatPortalDate", () => {
+  it("renders an em dash for empty input and a day for a timestamp", () => {
+    expect(formatPortalDate("", "en-GB")).toBe("—");
+    expect(formatPortalDate(null, "en-GB")).toBe("—");
+    expect(formatPortalDate("2026-06-01T15:04:00", "en-GB")).toBe("01/06/2026");
+    expect(formatPortalDate("2026-06-01T15:04:00", "en-GB", true)).toBe(
+      "01/06, 15:04",
+    );
   });
 });
 

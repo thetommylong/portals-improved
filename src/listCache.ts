@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 thetommylong
 
-import { getJson, pageCacheKey, removeJson, setJson } from "./pageCache";
+import { pageCacheKey, readFreshJson, setJson } from "./pageCache";
 
 /** Shared page JSON cache for portal list views (events, homeworks, …). */
 
@@ -17,13 +17,8 @@ export function readListCache<T>(
   key: string,
   ttlMs: number = LIST_CACHE_TTL_MS,
 ): T | null {
-  const raw = getJson<ListCacheEnvelope<T>>(key, null);
-  if (!raw) return null;
-  if (Date.now() - raw.savedAt > ttlMs) {
-    removeJson(key);
-    return null;
-  }
-  return raw.data;
+  const raw = readFreshJson<ListCacheEnvelope<T>>(key, ttlMs);
+  return raw ? raw.data : null;
 }
 
 export function writeListCache<T>(key: string, data: T): void {

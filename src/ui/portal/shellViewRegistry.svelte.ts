@@ -16,6 +16,19 @@ type EventsView = typeof import("./EventsView.svelte").default;
 type StandingView = typeof import("./StandingView.svelte").default;
 type ClubsView = typeof import("./ClubsView.svelte").default;
 
+function loadChunk<T>(
+  current: T | null,
+  importer: () => Promise<{ default: T }>,
+  assign: (component: T) => void,
+  stillActive: () => boolean,
+): void {
+  if (current) return;
+  void importer().then((mod) => {
+    if (!stillActive()) return;
+    assign(mod.default);
+  });
+}
+
 /** Lazy nav view components + loaders for PortalShell. */
 export class ShellViewRegistry {
   ScheduleViewComp = $state<ScheduleView | null>(null);
@@ -49,60 +62,74 @@ export class ShellViewRegistry {
   ensureLoaded(nav: PageId, stillActive: () => boolean): void {
     switch (nav) {
       case "home":
-        if (!this.ScheduleViewComp) {
-          void import("./ScheduleView.svelte").then((m) => {
-            if (!stillActive()) return;
-            this.ScheduleViewComp = m.default;
-          });
-        }
+        loadChunk(
+          this.ScheduleViewComp,
+          () => import("./ScheduleView.svelte"),
+          (component) => {
+            this.ScheduleViewComp = component;
+          },
+          stillActive,
+        );
         break;
       case "marks":
-        if (!this.MarksViewComp) {
-          void import("./MarksView.svelte").then((m) => {
-            if (!stillActive()) return;
-            this.MarksViewComp = m.default;
-          });
-        }
+        loadChunk(
+          this.MarksViewComp,
+          () => import("./MarksView.svelte"),
+          (component) => {
+            this.MarksViewComp = component;
+          },
+          stillActive,
+        );
         break;
       case "feedback":
-        if (!this.FeedbackViewComp) {
-          void import("./FeedbackView.svelte").then((m) => {
-            if (!stillActive()) return;
-            this.FeedbackViewComp = m.default;
-          });
-        }
+        loadChunk(
+          this.FeedbackViewComp,
+          () => import("./FeedbackView.svelte"),
+          (component) => {
+            this.FeedbackViewComp = component;
+          },
+          stillActive,
+        );
         break;
       case "homeworks":
-        if (!this.HomeworksViewComp) {
-          void import("./HomeworksView.svelte").then((m) => {
-            if (!stillActive()) return;
-            this.HomeworksViewComp = m.default;
-          });
-        }
+        loadChunk(
+          this.HomeworksViewComp,
+          () => import("./HomeworksView.svelte"),
+          (component) => {
+            this.HomeworksViewComp = component;
+          },
+          stillActive,
+        );
         break;
       case "events":
-        if (!this.EventsViewComp) {
-          void import("./EventsView.svelte").then((m) => {
-            if (!stillActive()) return;
-            this.EventsViewComp = m.default;
-          });
-        }
+        loadChunk(
+          this.EventsViewComp,
+          () => import("./EventsView.svelte"),
+          (component) => {
+            this.EventsViewComp = component;
+          },
+          stillActive,
+        );
         break;
       case "standing":
-        if (!this.StandingViewComp) {
-          void import("./StandingView.svelte").then((m) => {
-            if (!stillActive()) return;
-            this.StandingViewComp = m.default;
-          });
-        }
+        loadChunk(
+          this.StandingViewComp,
+          () => import("./StandingView.svelte"),
+          (component) => {
+            this.StandingViewComp = component;
+          },
+          stillActive,
+        );
         break;
       case "clubs":
-        if (!this.ClubsViewComp) {
-          void import("./ClubsView.svelte").then((m) => {
-            if (!stillActive()) return;
-            this.ClubsViewComp = m.default;
-          });
-        }
+        loadChunk(
+          this.ClubsViewComp,
+          () => import("./ClubsView.svelte"),
+          (component) => {
+            this.ClubsViewComp = component;
+          },
+          stillActive,
+        );
         break;
     }
   }

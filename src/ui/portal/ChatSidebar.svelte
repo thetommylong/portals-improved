@@ -29,7 +29,7 @@
   import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
   import { echoUserMessage, isClearCommand } from "./chatEcho";
   import { groupChatEvents } from "./chatEventGroups";
-  import { modalScale } from "./popTransition";
+  import { scalePop } from "./popTransition";
 
   let {
     agentContext,
@@ -350,7 +350,7 @@
       aria-modal="true"
       aria-labelledby="chat-clear-title"
       aria-describedby="chat-clear-body"
-      transition:scale={modalScale()}
+      transition:scale={scalePop()}
     >
       <p id="chat-clear-title" class="chat-clear-title">
         {t("chat.clearConfirmTitle")}

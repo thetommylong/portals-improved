@@ -9,19 +9,15 @@
   import { notify } from "../../notifications";
   import { i18n, t } from "../../i18n.svelte";
   import MarksGridSkeleton from "./MarksGridSkeleton.svelte";
-  import { pageLoading } from "./pageLoading.svelte";
+  import { columnCount, packColumns } from "./masonry";
+  import { trackPageLoading } from "./pageLoading.svelte";
 
   let { studentId }: { studentId: string } = $props();
 
   let items = $state<EventStudent[]>([]);
   let loading = $state(false);
 
-  $effect(() => {
-    pageLoading.active = loading;
-    return () => {
-      pageLoading.active = false;
-    };
-  });
+  trackPageLoading(() => loading);
   let togglingId = $state<string | null>(null);
   let gridWidth = $state(0);
 
@@ -56,14 +52,10 @@
   let pending = $derived(items.filter((ev) => !ev.event.hasAttendance));
   let done = $derived(items.filter((ev) => ev.event.hasAttendance));
 
-  const colCount = $derived(
-    Math.max(1, Math.floor((gridWidth - 40 + 12) / 312)),
-  );
+  const colCount = $derived(columnCount(gridWidth));
 
   function columnsOf(list: EventStudent[]): EventStudent[][] {
-    const cols: EventStudent[][] = Array.from({ length: colCount }, () => []);
-    list.forEach((ev, i) => cols[i % colCount]!.push(ev));
-    return cols;
+    return packColumns(list, colCount);
   }
 
   async function handleToggle(ev: EventStudent): Promise<void> {

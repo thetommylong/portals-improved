@@ -72,3 +72,46 @@ export function attachOverlayFocus(
     },
   };
 }
+
+/** `<dialog>.showModal()` for centered modals. Anchored panels stay on the trap above. */
+export function modalDialog(node: HTMLDialogElement) {
+  node.showModal();
+  return {
+    destroy() {
+      if (node.isConnected && node.open) node.close();
+    },
+  };
+}
+
+/** Backdrop clicks are retargeted onto the dialog; padding inside the box is not a dismiss. */
+export function dismissBackdrop(close: () => void) {
+  return (e: MouseEvent) => {
+    const el = e.target instanceof Element ? e.target.closest("dialog") : null;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const inside =
+      e.clientX >= rect.left &&
+      e.clientX <= rect.right &&
+      e.clientY >= rect.top &&
+      e.clientY <= rect.bottom;
+    if (!inside) close();
+  };
+}
+
+/**
+ * Full-viewport dialog: empty padding is the dialog itself, the panel is a child.
+ * Svelte 5 delegates clicks, so `currentTarget` is not the dialog.
+ */
+export function dismissIfSelf(close: () => void) {
+  return (e: MouseEvent) => {
+    if (e.target instanceof HTMLDialogElement) close();
+  };
+}
+
+/** Keep the dialog open so the Svelte outro can run, then let the parent unmount it. */
+export function blockCancel(close: () => void) {
+  return (e: Event) => {
+    e.preventDefault();
+    close();
+  };
+}

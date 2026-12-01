@@ -10,8 +10,10 @@
   import { cacheKey, readListCache, writeListCache } from "../../listCache";
   import { noteFetchFailure } from "../../offline";
   import { i18n, t } from "../../i18n.svelte";
+  import { formatPortalDate } from "./dateHelper";
   import MarksGridSkeleton from "./MarksGridSkeleton.svelte";
-  import { pageLoading } from "./pageLoading.svelte";
+  import { columnCount, packColumns } from "./masonry";
+  import { trackPageLoading } from "./pageLoading.svelte";
 
   let { studentId }: { studentId: string } = $props();
 
@@ -28,12 +30,7 @@
   let items = $state<StandingItem[]>([]);
   let loading = $state(false);
 
-  $effect(() => {
-    pageLoading.active = loading;
-    return () => {
-      pageLoading.active = false;
-    };
-  });
+  trackPageLoading(() => loading);
   let expandedId = $state<string | null>(null);
   let yearFilter = $state("all");
   let gridWidth = $state(0);
@@ -50,23 +47,11 @@
       : items.filter((i) => i.academic === yearFilter),
   );
 
-  const colCount = $derived(
-    Math.max(1, Math.floor((gridWidth - 40 + 12) / 312)),
-  );
-
-  const columns = $derived.by(() => {
-    const cols: StandingItem[][] = Array.from({ length: colCount }, () => []);
-    filtered.forEach((item, i) => cols[i % colCount]!.push(item));
-    return cols;
-  });
+  const colCount = $derived(columnCount(gridWidth));
+  const columns = $derived(packColumns(filtered, colCount));
 
   function fmtDate(iso: string | null): string {
-    if (!iso) return "—";
-    return new Intl.DateTimeFormat(i18n.locale, {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(new Date(iso));
+    return formatPortalDate(iso, i18n.locale);
   }
 
   function toggle(id: string): void {

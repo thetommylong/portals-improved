@@ -16,8 +16,8 @@
 >
   <span class="sk-sr">{t("status.loading")}</span>
   {#each { length: count } as _, i (i)}
-    <div class="sk-mark-card" aria-hidden="true">
-      <div class="sk-mark-head">
+    <div class="sk-card" aria-hidden="true">
+      <div class="sk-card-head">
         <Skeleton height="16px" width="70%" radius="var(--radius-control)" />
         <Skeleton height="20px" width="40px" radius="999px" />
       </div>
@@ -32,18 +32,6 @@
 </div>
 
 <style>
-  .sk-sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
   .sk-marks-grid {
     position: relative;
     display: grid;
@@ -51,23 +39,6 @@
     gap: 12px;
     margin: 0;
     padding: 16px 20px;
-  }
-
-  .sk-mark-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background: var(--surface-raised);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    padding: 14px 16px;
-  }
-
-  .sk-mark-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
   }
 
   .sk-mark-rows {

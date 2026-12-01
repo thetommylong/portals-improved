@@ -6,10 +6,13 @@
   import type { Club, Term } from "../../types/portal";
   import { cacheKey, readListCache, writeListCache } from "../../listCache";
   import { noteFetchFailure } from "../../offline";
-  import { readTerms, writeTerms } from "../../marksCache";
   import { i18n, t } from "../../i18n.svelte";
+  import { loadCampusTerms } from "./campusTerms";
+  import { formatPortalDate } from "./dateHelper";
   import MarksGridSkeleton from "./MarksGridSkeleton.svelte";
-  import { pageLoading } from "./pageLoading.svelte";
+  import { columnCount, packColumns } from "./masonry";
+  import { trackPageLoading } from "./pageLoading.svelte";
+  import { groupTerms } from "./termGroups";
 
   let { studentId }: { studentId: string } = $props();
 
@@ -18,12 +21,7 @@
   let clubs = $state<Club[]>([]);
   let loading = $state(false);
 
-  $effect(() => {
-    pageLoading.active = loading;
-    return () => {
-      pageLoading.active = false;
-    };
-  });
+  trackPageLoading(() => loading);
   let gridWidth = $state(0);
 
   let termPicked = false;
@@ -34,72 +32,23 @@
     ),
   );
 
-  const termGroups = $derived.by(() => {
-    const main: Term[] = [];
-    const extras = new Map<string, Term[]>();
-    for (const t of sortedTerms) {
-      const match = t.semesterName.match(/^(.*?)\s*\(([^)]*)\)$/);
-      if (match && match[1].trim() && match[2]) {
-        const list = extras.get(match[2]) ?? [];
-        list.push({ ...t, semesterName: match[1].trim() });
-        extras.set(match[2], list);
-      } else {
-        main.push(t);
-      }
-    }
-    return [
-      { label: null, items: main },
-      ...[...extras].map(([label, items]) => ({ label, items })),
-    ];
-  });
+  const termGroups = $derived(groupTerms(sortedTerms));
 
-  const colCount = $derived(
-    Math.max(1, Math.floor((gridWidth - 40 + 12) / 312)),
-  );
-
-  const columns = $derived.by(() => {
-    const cols: Club[][] = Array.from({ length: colCount }, () => []);
-    clubs.forEach((c, i) => cols[i % colCount]!.push(c));
-    return cols;
-  });
+  const colCount = $derived(columnCount(gridWidth));
+  const columns = $derived(packColumns(clubs, colCount));
 
   function fmtDate(iso: string | null): string {
-    if (!iso) return "—";
-    return new Intl.DateTimeFormat(i18n.locale, {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }).format(new Date(iso));
+    return formatPortalDate(iso, i18n.locale);
   }
 
   async function init() {
-    const ctx = await runtime.adapter.getStudentContext();
-    const campusId = ctx.campusId;
-    const cached = readTerms(campusId);
-    if (cached) {
-      terms = cached.terms;
-      selectedTermId = cached.defaultTermId;
-    }
-    try {
-      const [list, def] = await Promise.all([
-        runtime.adapter.getTermsByCampus(campusId),
-        runtime.adapter.getDefaultTerm(campusId),
-      ]);
-      terms = list;
-      writeTerms(campusId, list, def.termId);
-      if (
-        !termPicked &&
-        (!selectedTermId || !list.some((t) => t.termId === selectedTermId))
-      ) {
-        selectedTermId = def.termId;
-      }
-    } catch (err) {
-      noteFetchFailure(err, {
-        hasCache: !!cached,
-        failMessage: t("toast.semestersFailed"),
-        offlineMessage: t("toast.offline"),
-      });
-    }
+    await loadCampusTerms(
+      (nextTerms, nextId) => {
+        terms = nextTerms;
+        selectedTermId = nextId;
+      },
+      () => ({ selectedTermId, termPicked }),
+    );
   }
 
   void init();

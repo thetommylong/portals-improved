@@ -7,20 +7,16 @@
   import { cacheKey, readListCache, writeListCache } from "../../listCache";
   import { noteFetchFailure } from "../../offline";
   import { i18n, t } from "../../i18n.svelte";
+  import { formatPortalDate } from "./dateHelper";
   import CardListSkeleton from "./CardListSkeleton.svelte";
-  import { pageLoading } from "./pageLoading.svelte";
+  import { trackPageLoading } from "./pageLoading.svelte";
 
   let { studentId }: { studentId: string } = $props();
 
   let items = $state<StudentHomeWork[]>([]);
   let loading = $state(false);
 
-  $effect(() => {
-    pageLoading.active = loading;
-    return () => {
-      pageLoading.active = false;
-    };
-  });
+  trackPageLoading(() => loading);
 
   const byDue = (a: StudentHomeWork, b: StudentHomeWork) =>
     a.expiredDateTime.localeCompare(b.expiredDateTime) ||
@@ -46,13 +42,7 @@
   }
 
   function fmtDate(iso: string): string {
-    if (!iso) return "—";
-    return new Intl.DateTimeFormat(i18n.locale, {
-      day: "2-digit",
-      month: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(iso));
+    return formatPortalDate(iso, i18n.locale, true);
   }
 
   async function load(force = false): Promise<void> {

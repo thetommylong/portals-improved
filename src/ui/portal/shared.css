@@ -511,6 +511,37 @@
   color: var(--text-secondary);
 }
 
+/* Shared skeleton card chrome (list, marks grid, chunk placeholder). */
+#fsp-qol-root .sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+}
+
+#fsp-qol-root .sk-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Visually hidden loading labels inside skeleton placeholders. */
+#fsp-qol-root .sk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ---------- global keyframes (shared across components) ---------- */
 
 @keyframes pulse-dot {
