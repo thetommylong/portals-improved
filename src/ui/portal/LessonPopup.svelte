@@ -3,14 +3,14 @@
   // Copyright (C) 2026 thetommylong
 
   import { Temporal } from "@js-temporal/polyfill";
-  import { fade, scale } from "svelte/transition";
+  import { scale } from "svelte/transition";
   import type { ScheduleEntry } from "../../types/portal";
   import { runtime } from "../../adapters/runtime.svelte";
   import { i18n, t } from "../../i18n.svelte";
   import { validateOutboundUrl } from "../../sdk/outbound-url";
   import Icon from "../Icon.svelte";
-  import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
-  import { backdropFade, modalScale } from "./popTransition";
+  import { blockCancel, dismissBackdrop, modalDialog } from "./overlayFocus";
+  import { scalePop } from "./popTransition";
 
   let {
     entry,
@@ -60,25 +60,6 @@
     }
   });
 
-  let dialogEl = $state<HTMLDivElement>();
-  let focusHandle = $state<OverlayFocusHandle | null>(null);
-
-  $effect(() => {
-    const el = dialogEl;
-    if (!el) return;
-    focusHandle = attachOverlayFocus(el, onclose);
-    return () => {
-      focusHandle?.release();
-      focusHandle = null;
-    };
-  });
-
-  function onKeydown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      onclose();
-    }
-  }
-
   function openIfAllowed(raw: string): void {
     try {
       const safe = validateOutboundUrl(raw);
@@ -100,137 +81,116 @@
   }
 </script>
 
-<svelte:window onkeydown={onKeydown} />
-
-<div
-  class="popup-backdrop"
-  role="presentation"
-  onclick={onclose}
-  onkeydown={(e) => {
-    if (e.key === "Escape") onclose();
-  }}
-  transition:fade|global={backdropFade()}
+<dialog
+  class="popup"
+  aria-label={entry.subjectName}
+  use:modalDialog
+  onclick={dismissBackdrop(onclose)}
+  oncancel={blockCancel(onclose)}
+  transition:scale|global={scalePop()}
 >
-  <!-- click stop only: Escape on window; focus trap owns Tab -->
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div
-    class="popup"
-    role="dialog"
-    aria-modal="true"
-    aria-label={entry.subjectName}
-    tabindex="-1"
-    bind:this={dialogEl}
-    onclick={(e) => e.stopPropagation()}
-    transition:scale|global={modalScale()}
-  >
-    <div class="popup-header">
-      <div class="popup-title">
-        <p class="popup-subject">{entry.subjectName}</p>
-        <p class="popup-meta">{entry.roomNo} · {entry.lecturerName}</p>
-      </div>
-      <div class="popup-when">
-        <button
-          type="button"
-          class="popup-close"
-          aria-label={t("aria.close")}
-          onclick={onclose}
-        >
-          <Icon name="close" size={22} />
-        </button>
-        <p class="popup-date">{dateLabel}</p>
-      </div>
+  <div class="popup-header">
+    <div class="popup-title">
+      <p class="popup-subject">{entry.subjectName}</p>
+      <p class="popup-meta">{entry.roomNo} · {entry.lecturerName}</p>
     </div>
-
-    <div class="popup-body">
-      {#if entry.schedulePlanContent}
-        <section>
-          <h3>{t("popup.plan")}</h3>
-          <p>{entry.schedulePlanContent}</p>
-        </section>
-      {/if}
-
-      <section>
-        <h3>
-          {t("popup.teacherComment")}
-          {#if checking}<span class="popup-checking">{t("popup.checking")}</span
-            >{/if}
-        </h3>
-        <p class:empty={!entry.comment}>
-          {entry.comment ?? "—"}
-        </p>
-      </section>
-
-      {#if entry.proctorComment}
-        <section>
-          <h3>{t("popup.proctor")}</h3>
-          <p>{entry.proctorComment}</p>
-        </section>
-      {/if}
-
-      <section>
-        <h3>
-          {t("popup.absenceRequest")}
-          {#if checking}<span class="popup-checking">{t("popup.checking")}</span
-            >{/if}
-        </h3>
-        <p class:empty={!entry.hasAbsenceRequest}>
-          {entry.hasAbsenceRequest
-            ? (entry.absenceRequestReason ?? t("popup.requested"))
-            : t("popup.none")}
-        </p>
-      </section>
-
-      <div class="popup-footer">
-        <span class="popup-class">
-          {entry.className}
-          {#if attendanceBadge}
-            <span class="dot"></span>
-            <span class="att-badge att-{attendanceBadge.cls}"
-              >{attendanceBadge.label}</span
-            >
-          {/if}
-        </span>
-        {#if safeLmsHref}
-          <a
-            class="popup-link"
-            href={safeLmsHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onclick={onSsoClick}
-          >
-            {t("popup.openLms")}
-          </a>
-        {/if}
-      </div>
+    <div class="popup-when">
+      <button
+        type="button"
+        class="popup-close"
+        aria-label={t("aria.close")}
+        onclick={onclose}
+      >
+        <Icon name="close" size={22} />
+      </button>
+      <p class="popup-date">{dateLabel}</p>
     </div>
   </div>
-</div>
+
+  <div class="popup-body">
+    {#if entry.schedulePlanContent}
+      <section>
+        <h3>{t("popup.plan")}</h3>
+        <p>{entry.schedulePlanContent}</p>
+      </section>
+    {/if}
+
+    <section>
+      <h3>
+        {t("popup.teacherComment")}
+        {#if checking}<span class="popup-checking">{t("popup.checking")}</span
+          >{/if}
+      </h3>
+      <p class:empty={!entry.comment}>
+        {entry.comment ?? "—"}
+      </p>
+    </section>
+
+    {#if entry.proctorComment}
+      <section>
+        <h3>{t("popup.proctor")}</h3>
+        <p>{entry.proctorComment}</p>
+      </section>
+    {/if}
+
+    <section>
+      <h3>
+        {t("popup.absenceRequest")}
+        {#if checking}<span class="popup-checking">{t("popup.checking")}</span
+          >{/if}
+      </h3>
+      <p class:empty={!entry.hasAbsenceRequest}>
+        {entry.hasAbsenceRequest
+          ? (entry.absenceRequestReason ?? t("popup.requested"))
+          : t("popup.none")}
+      </p>
+    </section>
+
+    <div class="popup-footer">
+      <span class="popup-class">
+        {entry.className}
+        {#if attendanceBadge}
+          <span class="dot"></span>
+          <span class="att-badge att-{attendanceBadge.cls}"
+            >{attendanceBadge.label}</span
+          >
+        {/if}
+      </span>
+      {#if safeLmsHref}
+        <a
+          class="popup-link"
+          href={safeLmsHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          onclick={onSsoClick}
+        >
+          {t("popup.openLms")}
+        </a>
+      {/if}
+    </div>
+  </div>
+</dialog>
 
 <style>
-  .popup-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    background: color-mix(in srgb, var(--mantle) 70%, transparent);
-  }
-
-  .popup {
+  .popup:modal {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    width: 640px;
-    max-width: 100%;
-    max-height: 100%;
+    width: min(640px, calc(100vw - 48px));
+    max-width: calc(100vw - 48px);
+    max-height: calc(100vh - 48px);
+    margin: auto;
     overflow: auto;
     padding: 36px;
     border-radius: 16px;
     background: var(--base);
+    color: var(--text);
     border: 1px solid var(--border-subtle);
     font-family: "Google Sans Flex", system-ui, sans-serif;
+  }
+
+  .popup::backdrop {
+    background: color-mix(in srgb, var(--mantle) 70%, transparent);
   }
 
   .popup-header {
@@ -407,11 +367,10 @@
   }
 
   @media (max-width: 768px) {
-    .popup-backdrop {
-      padding: 12px;
-    }
-
-    .popup {
+    .popup:modal {
+      width: min(640px, calc(100vw - 24px));
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
       padding: 20px;
       border-radius: 12px;
     }

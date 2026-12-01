@@ -2,7 +2,13 @@
 // Copyright (C) 2026 thetommylong
 
 import type { ScheduleEntry } from "./types/portal";
-import { getJson, pageCacheKey, removeJson, setJson } from "./pageCache";
+import {
+  getJson,
+  pageCacheKey,
+  readFreshJson,
+  removeJson,
+  setJson,
+} from "./pageCache";
 
 const MAX_WEEKS = 12;
 
@@ -23,14 +29,7 @@ function indexKey(studentId: string): string {
 }
 
 export function readWeek(studentId: string, week: string): WeekCache | null {
-  const key = weekKey(studentId, week);
-  const raw = getJson<WeekCache>(key, null);
-  if (!raw) return null;
-  if (Date.now() - raw.savedAt > WEEK_TTL_MS) {
-    removeJson(key);
-    return null;
-  }
-  return raw;
+  return readFreshJson<WeekCache>(weekKey(studentId, week), WEEK_TTL_MS);
 }
 
 export function writeWeek(

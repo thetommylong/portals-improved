@@ -2,13 +2,13 @@
   // SPDX-License-Identifier: AGPL-3.0-only
   // Copyright (C) 2026 thetommylong
 
-  import { fade, scale } from "svelte/transition";
+  import { scale } from "svelte/transition";
   import { fetchModels, getModel, setModel } from "../../sdk/openai";
   import type { ModelInfo } from "../../sdk/types";
   import { t } from "../../i18n.svelte";
   import Icon from "../Icon.svelte";
-  import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
-  import { backdropFade, modalScale } from "./popTransition";
+  import { blockCancel, dismissBackdrop, modalDialog } from "./overlayFocus";
+  import { scalePop } from "./popTransition";
 
   let { open = false, onclose }: { open?: boolean; onclose: () => void } =
     $props();
@@ -17,22 +17,11 @@
   let loading = $state(false);
   let error = $state("");
   let currentModel = $state(getModel());
-  let panelEl = $state<HTMLDivElement>();
-  let focusHandle = $state<OverlayFocusHandle | null>(null);
 
   $effect(() => {
     if (open && models.length === 0) {
       loadModels();
     }
-  });
-
-  $effect(() => {
-    if (!open || !panelEl) return;
-    focusHandle = attachOverlayFocus(panelEl, onclose);
-    return () => {
-      focusHandle?.release();
-      focusHandle = null;
-    };
   });
 
   async function loadModels() {
@@ -54,97 +43,78 @@
   }
 </script>
 
-<svelte:window
-  onkeydown={(e) => {
-    if (open && e.key === "Escape") onclose();
-  }}
-/>
-
 {#if open}
-  <div
-    class="picker-overlay"
-    role="presentation"
-    onclick={onclose}
-    transition:fade={backdropFade()}
+  <dialog
+    class="picker"
+    aria-label={t("modelPicker.title")}
+    use:modalDialog
+    onclick={dismissBackdrop(onclose)}
+    oncancel={blockCancel(onclose)}
+    transition:scale={scalePop()}
   >
-    <!-- click stop only: Escape handled on window; focus trap owns Tab -->
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <div
-      class="picker"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("modelPicker.title")}
-      tabindex="-1"
-      bind:this={panelEl}
-      onclick={(e) => e.stopPropagation()}
-      transition:scale={modalScale()}
-    >
-      <div class="picker-header">
-        <span class="picker-title">{t("modelPicker.title")}</span>
-        <button
-          class="picker-close"
-          aria-label={t("aria.close")}
-          onclick={onclose}
-        >
-          <Icon name="close" size={22} />
-        </button>
-      </div>
-
-      <div class="picker-body" role="status">
-        {#if loading}
-          <div class="picker-status">{t("modelPicker.loading")}</div>
-        {:else if error}
-          <div class="picker-status error">{error}</div>
-          <button class="picker-retry" onclick={loadModels}
-            >{t("modelPicker.retry")}</button
-          >
-        {:else if models.length === 0}
-          <div class="picker-status">{t("modelPicker.empty")}</div>
-        {:else}
-          <div class="model-list">
-            {#each models as model (model.id)}
-              <button
-                class="model-item"
-                class:selected={model.id === currentModel}
-                onclick={() => select(model.id)}
-              >
-                <span class="model-id">{model.id}</span>
-                {#if model.owned_by}
-                  <span class="model-owner">{model.owned_by}</span>
-                {/if}
-                {#if model.id === currentModel}
-                  <Icon class="model-check" name="check" size={20} />
-                {/if}
-              </button>
-            {/each}
-          </div>
-        {/if}
-      </div>
+    <div class="picker-header">
+      <span class="picker-title">{t("modelPicker.title")}</span>
+      <button
+        class="picker-close"
+        aria-label={t("aria.close")}
+        onclick={onclose}
+      >
+        <Icon name="close" size={22} />
+      </button>
     </div>
-  </div>
+
+    <div class="picker-body" role="status">
+      {#if loading}
+        <div class="picker-status">{t("modelPicker.loading")}</div>
+      {:else if error}
+        <div class="picker-status error">{error}</div>
+        <button class="picker-retry" onclick={loadModels}
+          >{t("modelPicker.retry")}</button
+        >
+      {:else if models.length === 0}
+        <div class="picker-status">{t("modelPicker.empty")}</div>
+      {:else}
+        <div class="model-list">
+          {#each models as model (model.id)}
+            <button
+              class="model-item"
+              class:selected={model.id === currentModel}
+              onclick={() => select(model.id)}
+            >
+              <span class="model-id">{model.id}</span>
+              {#if model.owned_by}
+                <span class="model-owner">{model.owned_by}</span>
+              {/if}
+              {#if model.id === currentModel}
+                <Icon class="model-check" name="check" size={20} />
+              {/if}
+            </button>
+          {/each}
+        </div>
+      {/if}
+    </div>
+  </dialog>
 {/if}
 
 <style>
-  .picker-overlay {
-    position: fixed;
-    inset: 0;
-    background: color-mix(in srgb, var(--mantle) 70%, transparent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 40;
-  }
-
-  .picker {
+  .picker:modal {
     width: min(420px, calc(100vw - 32px));
+    max-width: min(420px, calc(100vw - 32px));
     max-height: min(560px, calc(100vh - 48px));
+    margin: auto;
+    padding: 0;
     display: flex;
     flex-direction: column;
     background: var(--surface-raised);
+    color: var(--text);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-surface);
     box-shadow: var(--shadow-2);
     overflow: hidden;
+  }
+
+  .picker::backdrop {
+    background: color-mix(in srgb, var(--mantle) 70%, transparent);
   }
 
   .picker-header {

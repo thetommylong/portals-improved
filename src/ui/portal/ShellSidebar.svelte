@@ -11,7 +11,12 @@
     shellChrome,
   } from "../../shellChrome.svelte";
   import Icon from "../Icon.svelte";
-  import { ALL_NAV_ITEMS, type NavItem, type PageId } from "./navCatalog";
+  import {
+    ALL_NAV_ITEMS,
+    pageEnabled,
+    type NavItem,
+    type PageId,
+  } from "./navCatalog";
 
   let {
     open = $bindable(false),
@@ -31,19 +36,11 @@
 
   let sidebarResizing = $state(false);
 
-  const navItems = $derived.by(() => {
-    const f = runtime.adapter.features;
-    const supported: Record<PageId, boolean> = {
-      home: f.schedule,
-      feedback: f.feedback,
-      homeworks: f.homeworks,
-      marks: f.marks,
-      clubs: f.clubs,
-      events: f.events,
-      standing: f.standing,
-    };
-    return ALL_NAV_ITEMS.filter((item) => supported[item.id]);
-  });
+  const navItems = $derived(
+    ALL_NAV_ITEMS.filter(
+      (item) => pageEnabled(runtime.adapter.features)[item.id],
+    ),
+  );
 
   const avatarInitials = $derived.by(() => {
     const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -56,17 +53,7 @@
 
   function onNav(item: NavItem) {
     if (item.id === activeNav) return;
-    const f = runtime.adapter.features;
-    const supported: Record<PageId, boolean> = {
-      home: f.schedule,
-      feedback: f.feedback,
-      homeworks: f.homeworks,
-      marks: f.marks,
-      clubs: f.clubs,
-      events: f.events,
-      standing: f.standing,
-    };
-    if (!supported[item.id]) {
+    if (!pageEnabled(runtime.adapter.features)[item.id]) {
       notify(t("toast.viewUnavailable", { label: t(item.label) }), "info");
       return;
     }

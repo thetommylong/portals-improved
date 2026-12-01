@@ -16,8 +16,6 @@ import {
   whenDocumentBodyReady,
 } from "./portal-dom";
 
-type FakeStyleSheet = { disabled: boolean };
-
 function asDoc(value: unknown): Document {
   return value as Document;
 }
@@ -201,8 +199,8 @@ describe("stylesheet strip / reinject", () => {
     const link = { remove: vi.fn() };
     const hostStyle = { remove: vi.fn() };
     const head = fakeHead([link, hostStyle]);
-    const orphanImport: FakeStyleSheet = { disabled: false };
-    const uaSheet: FakeStyleSheet = { disabled: false };
+    const orphanImport = { disabled: false };
+    const uaSheet = { disabled: false };
 
     const doc = {
       head,

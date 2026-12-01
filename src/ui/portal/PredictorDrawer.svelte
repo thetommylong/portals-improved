@@ -2,7 +2,7 @@
   // SPDX-License-Identifier: AGPL-3.0-only
   // Copyright (C) 2026 thetommylong
 
-  import { fade, scale } from "svelte/transition";
+  import { scale } from "svelte/transition";
   import { runtime } from "../../adapters/runtime.svelte";
   import type { Term, MarkCommon } from "../../types/portal";
   import {
@@ -18,8 +18,8 @@
   } from "./marksHelpers";
   import { notify } from "../../notifications";
   import { t } from "../../i18n.svelte";
-  import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
-  import { backdropFade, modalScale } from "./popTransition";
+  import { blockCancel, dismissBackdrop, modalDialog } from "./overlayFocus";
+  import { scalePop } from "./popTransition";
   import PredictorList from "./PredictorList.svelte";
   import PredictorDetail from "./PredictorDetail.svelte";
   import "./PredictorDrawer.css";
@@ -35,9 +35,6 @@
     selectedTermId: string;
     onclose: () => void;
   } = $props();
-
-  let drawerEl = $state<HTMLDivElement>();
-  let focusHandle = $state<OverlayFocusHandle | null>(null);
 
   function handleEscape() {
     if (detailSubject) {
@@ -219,86 +216,66 @@
     }
     projections = newProjs;
   });
-
-  $effect(() => {
-    if (!drawerEl) return;
-    focusHandle = attachOverlayFocus(drawerEl, handleEscape);
-    return () => {
-      focusHandle?.release();
-      focusHandle = null;
-    };
-  });
 </script>
 
-<div
-  class="drawer-backdrop"
-  role="presentation"
-  onclick={onclose}
-  transition:fade|global={backdropFade()}
+<dialog
+  class="drawer"
+  aria-label={t("predictor.title")}
+  use:modalDialog
+  onclick={dismissBackdrop(onclose)}
+  oncancel={blockCancel(handleEscape)}
+  transition:scale|global={scalePop()}
 >
-  <!-- click stop only: Escape + Tab owned by attachOverlayFocus -->
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div
-    class="drawer"
-    role="dialog"
-    aria-modal="true"
-    aria-label={t("predictor.title")}
-    tabindex="-1"
-    bind:this={drawerEl}
-    onclick={(e) => e.stopPropagation()}
-    transition:scale|global={modalScale()}
-  >
-    <div class="drawer-header">
-      <h2 class="drawer-title">{t("predictor.title")}</h2>
-      <button
-        type="button"
-        class="drawer-close"
-        aria-label={t("aria.close")}
-        onclick={onclose}
+  <div class="drawer-header">
+    <h2 class="drawer-title">{t("predictor.title")}</h2>
+    <button
+      type="button"
+      class="drawer-close"
+      aria-label={t("aria.close")}
+      onclick={onclose}
+    >
+      <svg
+        class="drawer-close-icon"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
       >
-        <svg
-          class="drawer-close-icon"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path
-            fill="currentColor"
-            d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
-          />
-        </svg>
-      </button>
-    </div>
-
-    {#if detailSubject}
-      <div class="drawer-body">
-        <PredictorDetail
-          subjectName={detailSubject.subjectName}
-          bind:detailTXSlots
-          bind:detailGK
-          bind:detailCK
-          bind:detailTarget
-          {hasLetterGrades}
-          {detailTB}
-          {detailCN}
-          {detailRequired}
-          onBack={closeDetail}
+        <path
+          fill="currentColor"
+          d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
         />
-      </div>
-    {:else}
-      <PredictorList
-        bind:target
-        bind:projections
-        {siblingLoading}
-        {siblingTerm}
-        {siblingMarks}
-        {predRows}
-        {marks}
-        onOpenDetail={openDetail}
-        {onclose}
-      />
-    {/if}
+      </svg>
+    </button>
   </div>
-</div>
+
+  {#if detailSubject}
+    <div class="drawer-body">
+      <PredictorDetail
+        subjectName={detailSubject.subjectName}
+        bind:detailTXSlots
+        bind:detailGK
+        bind:detailCK
+        bind:detailTarget
+        {hasLetterGrades}
+        {detailTB}
+        {detailCN}
+        {detailRequired}
+        onBack={closeDetail}
+      />
+    </div>
+  {:else}
+    <PredictorList
+      bind:target
+      bind:projections
+      {siblingLoading}
+      {siblingTerm}
+      {siblingMarks}
+      {predRows}
+      {marks}
+      onOpenDetail={openDetail}
+      {onclose}
+    />
+  {/if}
+</dialog>

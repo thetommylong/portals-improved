@@ -17,7 +17,7 @@
     sameWeek,
   } from "./dateHelper";
   import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
-  import { popScale } from "./popTransition";
+  import { scalePop } from "./popTransition";
 
   type ViewLevel = "day" | "month" | "year" | "century";
 
@@ -230,7 +230,7 @@
     aria-modal="true"
     aria-label={t("header.aria.pickDate")}
     tabindex="-1"
-    transition:scale={popScale()}
+    transition:scale={scalePop(0.9)}
   >
     <div class="date-picker-head">
       <button

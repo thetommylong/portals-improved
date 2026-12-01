@@ -5,16 +5,10 @@ import { cubicOut } from "svelte/easing";
 import { prefersReducedMotion } from "svelte/motion";
 import { scale } from "svelte/transition";
 
-/** Settings / desktop notification popovers. */
-export function popScale() {
+/** Scale intro. Modals use the default 0.96; menus and the date picker pass 0.9. */
+export function scalePop(start = 0.96) {
   if (prefersReducedMotion.current) return { duration: 0 };
-  return { duration: 120, start: 0.9, easing: cubicOut };
-}
-
-/** Centered modals, drawers, and dialogs. */
-export function modalScale() {
-  if (prefersReducedMotion.current) return { duration: 0 };
-  return { duration: 120, start: 0.96, easing: cubicOut };
+  return { duration: 120, start, easing: cubicOut };
 }
 
 export function backdropFade() {
@@ -32,5 +26,5 @@ export function notifPanel(node: Element) {
       css: (t: number) => `transform: translateY(${(1 - t) * -100}%)`,
     };
   }
-  return scale(node, popScale());
+  return scale(node, scalePop(0.9));
 }

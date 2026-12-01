@@ -2,7 +2,13 @@
 // Copyright (C) 2026 thetommylong
 
 import type { MarkCommon, Term } from "./types/portal";
-import { getJson, pageCacheKey, removeJson, setJson } from "./pageCache";
+import {
+  getJson,
+  pageCacheKey,
+  readFreshJson,
+  removeJson,
+  setJson,
+} from "./pageCache";
 
 const MAX_TERMS_CACHED = 8;
 
@@ -30,14 +36,10 @@ export function readTermMarks(
   studentId: string,
   termId: string,
 ): TermMarksCache | null {
-  const key = marksKey(studentId, termId);
-  const raw = getJson<TermMarksCache>(key, null);
-  if (!raw) return null;
-  if (Date.now() - raw.savedAt > CACHE_TTL_MS) {
-    removeJson(key);
-    return null;
-  }
-  return raw;
+  return readFreshJson<TermMarksCache>(
+    marksKey(studentId, termId),
+    CACHE_TTL_MS,
+  );
 }
 
 export function writeTermMarks(
@@ -69,14 +71,7 @@ export interface TermsCache {
 }
 
 export function readTerms(campusId: string): TermsCache | null {
-  const key = termsKey(campusId);
-  const raw = getJson<TermsCache>(key, null);
-  if (!raw) return null;
-  if (Date.now() - raw.savedAt > CACHE_TTL_MS) {
-    removeJson(key);
-    return null;
-  }
-  return raw;
+  return readFreshJson<TermsCache>(termsKey(campusId), CACHE_TTL_MS);
 }
 
 export function writeTerms(

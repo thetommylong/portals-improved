@@ -7,7 +7,7 @@
   import { t } from "../../i18n.svelte";
   import Icon from "../Icon.svelte";
   import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
-  import { popScale } from "./popTransition";
+  import { scalePop } from "./popTransition";
   import ScheduleDatePicker from "./ScheduleDatePicker.svelte";
 
   let {
@@ -365,7 +365,7 @@
           role="menu"
           aria-label={t("aria.moreActions")}
           tabindex="-1"
-          transition:scale={popScale()}
+          transition:scale={scalePop(0.9)}
         >
           {#if showChat}
             <button

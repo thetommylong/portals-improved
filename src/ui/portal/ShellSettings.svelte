@@ -22,7 +22,7 @@
   } from "../../shellChrome.svelte";
   import { RELEASES_URL } from "../../onboarding";
   import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
-  import { backdropFade, modalScale, popScale } from "./popTransition";
+  import { backdropFade, scalePop } from "./popTransition";
 
   let {
     open = $bindable(false),
@@ -251,7 +251,7 @@
       aria-modal="true"
       aria-label={t("aria.appearance")}
       tabindex="-1"
-      transition:scale={narrow ? modalScale() : popScale()}
+      transition:scale={scalePop(narrow ? 0.96 : 0.9)}
     >
       <div
         class="settings-segs"

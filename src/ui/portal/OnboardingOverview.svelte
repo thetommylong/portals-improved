@@ -2,14 +2,14 @@
   // SPDX-License-Identifier: AGPL-3.0-only
   // Copyright (C) 2026 thetommylong
 
-  import { fade, fly, scale } from "svelte/transition";
+  import { fly, scale } from "svelte/transition";
   import { cubicOut } from "svelte/easing";
   import { prefersReducedMotion } from "svelte/motion";
   import type { MessageKey } from "../../i18n.svelte";
   import { t } from "../../i18n.svelte";
   import { burstConfetti } from "../confetti";
-  import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
-  import { backdropFade, modalScale } from "./popTransition";
+  import { blockCancel, dismissIfSelf, modalDialog } from "./overlayFocus";
+  import { scalePop } from "./popTransition";
 
   function featMotion(i: number) {
     if (prefersReducedMotion.current) return { duration: 0 };
@@ -35,7 +35,7 @@
     onStartTour: () => void;
   } = $props();
 
-  let layer: HTMLDivElement | undefined = $state();
+  let layer: HTMLDialogElement | undefined = $state();
   let panel: HTMLDivElement | undefined = $state();
   let celebrated = false;
 
@@ -44,39 +44,27 @@
       celebrated = false;
       return;
     }
-    if (!panel) return;
-    const handle: OverlayFocusHandle = attachOverlayFocus(panel, onDismiss);
-    if (!celebrated && layer) {
-      celebrated = true;
-      const r = panel.getBoundingClientRect();
-      burstConfetti(
-        r.left + r.width / 2,
-        r.top + Math.min(72, r.height * 0.2),
-        layer,
-      );
-    }
-    return () => handle.release();
+    if (!panel || !layer || celebrated) return;
+    celebrated = true;
+    const r = panel.getBoundingClientRect();
+    burstConfetti(
+      r.left + r.width / 2,
+      r.top + Math.min(72, r.height * 0.2),
+      layer,
+    );
   });
 </script>
 
 {#if open}
-  <div class="ob-layer" bind:this={layer} role="presentation">
-    <button
-      type="button"
-      class="ob-scrim"
-      aria-label={t("aria.close")}
-      onclick={onDismiss}
-      transition:fade={backdropFade()}
-    ></button>
-    <div
-      class="ob-panel"
-      bind:this={panel}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="ob-title"
-      tabindex="-1"
-      transition:scale={modalScale()}
-    >
+  <dialog
+    class="ob-layer"
+    aria-labelledby="ob-title"
+    bind:this={layer}
+    use:modalDialog
+    onclick={dismissIfSelf(onDismiss)}
+    oncancel={blockCancel(onDismiss)}
+  >
+    <div class="ob-panel" bind:this={panel} transition:scale={scalePop()}>
       <h2 id="ob-title" class="ob-title">{t("onboarding.ariaDialog")}</h2>
       <p class="ob-pitch">{t("onboarding.pitch")}</p>
       <ul class="ob-features">
@@ -97,27 +85,29 @@
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 {/if}
 
 <style>
-  .ob-layer {
+  .ob-layer:modal {
     position: fixed;
     inset: 0;
-    z-index: 40;
-    display: grid;
-    place-items: center;
-    padding: 16px;
-  }
-
-  .ob-scrim {
-    position: absolute;
-    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
     margin: 0;
     border: none;
-    padding: 0;
+    padding: 16px;
+    background: transparent;
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    overflow: visible;
+  }
+
+  .ob-layer::backdrop {
     background: color-mix(in srgb, var(--mantle) 55%, transparent);
-    cursor: pointer;
   }
 
   .ob-panel {

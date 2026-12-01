@@ -6,17 +6,15 @@
   import type { MarkCommon, Term } from "../../types/portal";
   import { noteFetchFailure } from "../../offline";
   import { t } from "../../i18n.svelte";
-  import {
-    readTermMarks,
-    readTerms,
-    writeTermMarks,
-    writeTerms,
-  } from "../../marksCache";
+  import { readTermMarks, writeTermMarks } from "../../marksCache";
+  import { loadCampusTerms } from "./campusTerms";
   import { exportGradesToCSV } from "./csvExport";
   import { extractMilestones } from "./marksHelpers";
   import MarksGridSkeleton from "./MarksGridSkeleton.svelte";
   import PredictorDrawer from "./PredictorDrawer.svelte";
-  import { pageLoading } from "./pageLoading.svelte";
+  import { columnCount, packColumns } from "./masonry";
+  import { trackPageLoading } from "./pageLoading.svelte";
+  import { groupTerms } from "./termGroups";
 
   let { studentId }: { studentId: string } = $props();
 
@@ -32,12 +30,7 @@
   let marks = $state<MarkCommon[]>([]);
   let loading = $state(false);
 
-  $effect(() => {
-    pageLoading.active = loading;
-    return () => {
-      pageLoading.active = false;
-    };
-  });
+  trackPageLoading(() => loading);
   let gridWidth = $state(0);
   let predictorOpen = $state(false);
   let lastTrigger = $state<HTMLElement>();
@@ -48,24 +41,7 @@
     [...terms].sort((a, b) => b.startDate.localeCompare(a.startDate)),
   );
 
-  const termGroups = $derived.by(() => {
-    const main: Term[] = [];
-    const extras = new Map<string, Term[]>();
-    for (const t of sortedTerms) {
-      const match = t.semesterName.match(/^(.*?)\s*\(([^)]*)\)$/);
-      if (match && match[1].trim() && match[2]) {
-        const list = extras.get(match[2]) ?? [];
-        list.push({ ...t, semesterName: match[1].trim() });
-        extras.set(match[2], list);
-      } else {
-        main.push(t);
-      }
-    }
-    return [
-      { label: null, items: main },
-      ...[...extras].map(([label, items]) => ({ label, items })),
-    ];
-  });
+  const termGroups = $derived(groupTerms(sortedTerms));
 
   const selectedTerm = $derived(terms.find((t) => t.termId === selectedTermId));
 
@@ -77,15 +53,8 @@
     ),
   );
 
-  const colCount = $derived(
-    Math.max(1, Math.floor((gridWidth - 40 + 12) / 312)),
-  );
-
-  const columns = $derived.by(() => {
-    const cols: MarkCommon[][] = Array.from({ length: colCount }, () => []);
-    rows.forEach((m, i) => cols[i % colCount]!.push(m));
-    return cols;
-  });
+  const colCount = $derived(columnCount(gridWidth));
+  const columns = $derived(packColumns(rows, colCount));
 
   function classify(m: MarkCommon): MarkGroups {
     const tx: [string, string][] = [];
@@ -131,33 +100,13 @@
   let termPicked = false;
 
   async function init() {
-    const ctx = await runtime.adapter.getStudentContext();
-    const campusId = ctx.campusId;
-    const cached = readTerms(campusId);
-    if (cached) {
-      terms = cached.terms;
-      selectedTermId = cached.defaultTermId;
-    }
-    try {
-      const [list, def] = await Promise.all([
-        runtime.adapter.getTermsByCampus(campusId),
-        runtime.adapter.getDefaultTerm(campusId),
-      ]);
-      terms = list;
-      writeTerms(campusId, list, def.termId);
-      if (
-        !termPicked &&
-        (!selectedTermId || !list.some((t) => t.termId === selectedTermId))
-      ) {
-        selectedTermId = def.termId;
-      }
-    } catch (err) {
-      noteFetchFailure(err, {
-        hasCache: !!cached,
-        failMessage: t("toast.semestersFailed"),
-        offlineMessage: t("toast.offline"),
-      });
-    }
+    await loadCampusTerms(
+      (nextTerms, nextId) => {
+        terms = nextTerms;
+        selectedTermId = nextId;
+      },
+      () => ({ selectedTermId, termPicked }),
+    );
   }
 
   void init();

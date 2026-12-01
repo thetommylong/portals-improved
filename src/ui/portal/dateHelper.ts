@@ -3,6 +3,32 @@
 
 import { Temporal } from "@js-temporal/polyfill";
 
+const SHORT_DATE: Intl.DateTimeFormatOptions = {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+};
+
+const SHORT_DATE_TIME: Intl.DateTimeFormatOptions = {
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+};
+
+/** Empty input renders as an em dash. `withTime` drops the year and adds a clock. */
+export function formatPortalDate(
+  iso: string | null | undefined,
+  locale: string,
+  withTime = false,
+): string {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat(
+    locale,
+    withTime ? SHORT_DATE_TIME : SHORT_DATE,
+  ).format(new Date(iso));
+}
+
 export function getWeek(day: Temporal.PlainDate): Temporal.PlainDate[] {
   const monday = day.subtract({ days: day.dayOfWeek - 1 });
 

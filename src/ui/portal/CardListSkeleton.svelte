@@ -11,8 +11,8 @@
 <div class="sk-card-list" role="status" aria-busy="true">
   <span class="sk-sr">{t("status.loading")}</span>
   {#each { length: count } as _, i (i)}
-    <div class="sk-fb-card" aria-hidden="true">
-      <div class="sk-fb-head">
+    <div class="sk-card" aria-hidden="true">
+      <div class="sk-card-head">
         <div class="sk-fb-titlewrap">
           <Skeleton height="16px" width="68%" radius="var(--radius-control)" />
           <Skeleton height="12px" width="42%" radius="var(--radius-control)" />
@@ -26,18 +26,6 @@
 </div>
 
 <style>
-  .sk-sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
   .sk-card-list {
     position: relative;
     display: flex;
@@ -45,23 +33,6 @@
     gap: 10px;
     margin: 0;
     padding: 0 20px 10px;
-  }
-
-  .sk-fb-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background: var(--surface-raised);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-card);
-    padding: 14px 16px;
-  }
-
-  .sk-fb-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
   }
 
   .sk-fb-titlewrap {

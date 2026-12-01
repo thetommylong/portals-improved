@@ -7,3 +7,13 @@ class PageLoading {
 }
 
 export const pageLoading = new PageLoading();
+
+/** Mirror a view's loading flag onto the header spinner. */
+export function trackPageLoading(isLoading: () => boolean): void {
+  $effect(() => {
+    pageLoading.active = isLoading();
+    return () => {
+      pageLoading.active = false;
+    };
+  });
+}

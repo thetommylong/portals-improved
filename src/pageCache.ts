@@ -74,3 +74,17 @@ export function removeJson(key: string): void {
     /* ignore */
   }
 }
+
+/** Drop the key when `savedAt` is older than `ttlMs`. Callers keep their own key layout. */
+export function readFreshJson<T extends { savedAt: number }>(
+  key: string,
+  ttlMs: number,
+): T | null {
+  const raw = getJson<T>(key, null);
+  if (!raw) return null;
+  if (Date.now() - raw.savedAt > ttlMs) {
+    removeJson(key);
+    return null;
+  }
+  return raw;
+}

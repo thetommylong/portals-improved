@@ -11,7 +11,7 @@
   import { getWeek } from "./dateHelper";
   import LessonCard from "./LessonCard.svelte";
   import LessonPopup from "./LessonPopup.svelte";
-  import { pageLoading } from "./pageLoading.svelte";
+  import { trackPageLoading } from "./pageLoading.svelte";
   import Skeleton from "./Skeleton.svelte";
 
   let {
@@ -32,12 +32,7 @@
   let entries = $state<ScheduleEntry[]>([]);
   let loading = $state(false);
 
-  $effect(() => {
-    pageLoading.active = loading;
-    return () => {
-      pageLoading.active = false;
-    };
-  });
+  trackPageLoading(() => loading);
   let nowMinutes = $state(minutesNow());
   let scroller: HTMLDivElement | undefined = $state();
   let lastAutoScrollKey = "";
@@ -246,12 +241,6 @@
       week: false,
     });
   });
-
-  export function goTo(delta: number) {
-    selectedDate = selectedDate.add({
-      days: isDesktop ? delta * 7 : delta,
-    });
-  }
 
   export function goToday() {
     selectedDate = Temporal.Now.plainDateISO();
@@ -621,18 +610,6 @@
     min-height: 56px;
     box-sizing: border-box;
     padding-bottom: 4px;
-  }
-
-  .sk-sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
   }
 
   .sk-lesson {
