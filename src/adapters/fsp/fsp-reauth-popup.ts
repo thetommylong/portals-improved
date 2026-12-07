@@ -5,6 +5,21 @@ const LOGIN_PENDING_KEY = "fsp.auth.login-pending.v1";
 
 const RETRY_LABEL = /thử lại|try again|retry/i;
 
+/** Cloudflare managed-challenge / Turnstile markers in the reauth popup. */
+export function isCloudflareChallengeWindow(win: Window): boolean {
+  try {
+    const title = win.document.title || "";
+    if (/just a moment|attention required|cloudflare/i.test(title)) {
+      return true;
+    }
+    return !!win.document.querySelector?.(
+      "#challenge-form, #cf-challenge-running, .cf-turnstile, [name=cf-turnstile-response]",
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** FSP auth-status walls that only offer a manual retry button. */
 export function isAuthStatusRetryWall(hash: string): boolean {
   if (!/#\/auth\/status/i.test(hash)) return false;

@@ -50,6 +50,7 @@ import { compactFspToolResult } from "./fsp-tool-compact";
 import {
   dismissInterruptedAuthStatus,
   isAuthStatusRetryWall,
+  isCloudflareChallengeWindow,
 } from "./fsp-reauth-popup";
 import { cachedStudentIdFromPageCache } from "../../pageCache";
 import { pathSegment } from "../path-segment";
@@ -319,6 +320,7 @@ export class FspLiveAdapter implements PortalAdapter {
     timeoutMs: number = DEFAULT_REAUTH_TIMEOUT_MS,
   ): Promise<boolean> {
     const rootUrl = reauthPopupUrl();
+    const features = "popup=yes,width=480,height=720";
     // Named popup reuses sessionStorage — clear leftover "login pending" so FSP
     // does not open on #/auth/status?reason=interrupted.
     try {
@@ -327,18 +329,23 @@ export class FspLiveAdapter implements PortalAdapter {
       // ignore
     }
 
-    const popup = window.open(
-      rootUrl,
-      REAUTH_POPUP_NAME,
-      "popup=yes,width=480,height=720",
-    );
+    // Empty URL reuses an existing named window without navigating it. Opening
+    // rootUrl again would kick Cloudflare / FEID mid-challenge and can spawn a
+    // second portal window in some browsers.
+    const popup = window.open("", REAUTH_POPUP_NAME, features);
     if (!popup) return Promise.resolve(false);
 
-    // Named window keeps its own sessionStorage across opens.
     try {
-      popup.sessionStorage.removeItem("fsp.auth.login-pending.v1");
+      const href = popup.location.href;
+      const blank = !href || href === "about:blank";
+      if (blank) {
+        popup.location.href = rootUrl;
+      } else if (!isCloudflareChallengeWindow(popup)) {
+        // Same-origin reuse — clear pending only; do not navigate (would reset CF/SSO).
+        popup.sessionStorage.removeItem("fsp.auth.login-pending.v1");
+      }
     } catch {
-      // Cross-origin or inaccessible — tick will retry while same-origin.
+      // Cross-origin (FEID / CF) — keep polling; do not navigate.
     }
 
     const startedAt = Date.now();
@@ -346,7 +353,15 @@ export class FspLiveAdapter implements PortalAdapter {
     return new Promise((resolve) => {
       const finish = (ok: boolean) => {
         try {
-          if (!popup.closed) popup.close();
+          if (!popup.closed) {
+            // Drop the reauth name before close so a leftover tab can boot.
+            try {
+              popup.name = "";
+            } catch {
+              // ignore
+            }
+            popup.close();
+          }
         } catch {
           // popup may already be gone
         }
@@ -361,14 +376,16 @@ export class FspLiveAdapter implements PortalAdapter {
             return;
           }
           try {
-            const hash = popup.location.hash || "";
-            if (isAuthStatusRetryWall(hash)) {
-              if (!statusWallHandled) {
-                statusWallHandled = true;
-                dismissInterruptedAuthStatus(popup);
+            if (!isCloudflareChallengeWindow(popup)) {
+              const hash = popup.location.hash || "";
+              if (isAuthStatusRetryWall(hash)) {
+                if (!statusWallHandled) {
+                  statusWallHandled = true;
+                  dismissInterruptedAuthStatus(popup);
+                }
+              } else {
+                statusWallHandled = false;
               }
-            } else {
-              statusWallHandled = false;
             }
           } catch {
             // location may throw cross-origin; token copy still attempted below.

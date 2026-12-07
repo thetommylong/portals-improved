@@ -5,7 +5,35 @@ import { describe, expect, it, vi } from "vitest";
 import {
   dismissInterruptedAuthStatus,
   isAuthStatusRetryWall,
+  isCloudflareChallengeWindow,
 } from "./fsp-reauth-popup";
+
+describe("isCloudflareChallengeWindow", () => {
+  it("detects the Just a moment title", () => {
+    expect(
+      isCloudflareChallengeWindow({
+        document: { title: "Just a moment...", querySelector: () => null },
+      } as unknown as Window),
+    ).toBe(true);
+    expect(
+      isCloudflareChallengeWindow({
+        document: { title: "FPT School System", querySelector: () => null },
+      } as unknown as Window),
+    ).toBe(false);
+  });
+
+  it("detects Turnstile DOM when title is empty", () => {
+    expect(
+      isCloudflareChallengeWindow({
+        document: {
+          title: "",
+          querySelector: (sel: string) =>
+            sel.includes("cf-turnstile") ? {} : null,
+        },
+      } as unknown as Window),
+    ).toBe(true);
+  });
+});
 
 describe("isAuthStatusRetryWall", () => {
   it("matches interrupted and connection status hashes", () => {

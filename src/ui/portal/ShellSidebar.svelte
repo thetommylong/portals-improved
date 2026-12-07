@@ -20,11 +20,12 @@
 
   let {
     open = $bindable(false),
-    activeNav = $bindable<PageId>("home"),
+    activeNav = "home" as PageId,
     narrow = false,
     name = "",
     rollNumber = "",
     avatar = null,
+    onNavigate,
   }: {
     open?: boolean;
     activeNav?: PageId;
@@ -32,6 +33,7 @@
     name?: string;
     rollNumber?: string;
     avatar?: string | null;
+    onNavigate: (page: PageId) => void;
   } = $props();
 
   let sidebarResizing = $state(false);
@@ -57,7 +59,7 @@
       notify(t("toast.viewUnavailable", { label: t(item.label) }), "info");
       return;
     }
-    activeNav = item.id;
+    onNavigate(item.id);
     if (narrow) open = false;
   }
 

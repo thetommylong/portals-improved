@@ -11,6 +11,6 @@ minimumReleaseAgeExclude:
 
 overrides:
   source-map-js: 1.2.2
-  "minimatch@>=7": 11.0.1
+  "minimatch@>=7": 11.0.10
   "brace-expansion@<2": 1.1.21
   "brace-expansion@>=4": 5.0.12

@@ -22,6 +22,14 @@
   import ShellSettings from "./portal/ShellSettings.svelte";
   import ShellSidebar from "./portal/ShellSidebar.svelte";
   import type { PageId } from "./portal/navCatalog";
+  import {
+    documentTitleForPage,
+    navLabelKey,
+    pageFromHistoryState,
+    pageFromLocation,
+    pushNavHistory,
+    replaceNavHistory,
+  } from "./portal/navHistory";
   import { applyTheme, theme } from "../theme.svelte";
   import { shellChrome } from "../shellChrome.svelte";
   import { pointer } from "../pointer.svelte";
@@ -72,7 +80,32 @@
   });
 
   let sidebarOpen = $state(!isMobile.matches);
-  let activeNav = $state<PageId>("home");
+  const bootPage = pageFromLocation() ?? "home";
+  let activeNav = $state<PageId>(bootPage);
+  // Seed so the first sidebar hop can be undone with the browser Back button.
+  replaceNavHistory(bootPage);
+
+  function navigateTo(page: PageId): void {
+    if (page === activeNav) return;
+    activeNav = page;
+    pushNavHistory(page);
+  }
+
+  $effect(() => {
+    function onPopState(ev: PopStateEvent): void {
+      const page = pageFromHistoryState(ev.state) ?? pageFromLocation();
+      if (page && page !== activeNav) activeNav = page;
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  });
+
+  $effect(() => {
+    document.title = documentTitleForPage(
+      t(navLabelKey(activeNav)),
+      t("aria.appName"),
+    );
+  });
   let name = $state("");
   let rollNumber = $state("");
   let avatar = $state<string | null>(null);
@@ -427,7 +460,8 @@
 
     <ShellSidebar
       bind:open={sidebarOpen}
-      bind:activeNav
+      {activeNav}
+      onNavigate={navigateTo}
       {narrow}
       {name}
       {rollNumber}
