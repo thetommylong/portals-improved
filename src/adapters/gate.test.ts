@@ -17,17 +17,22 @@ function stubLocation(
   search = "",
   name = "",
   opener: Window | null = null,
+  title = "",
+  hash = "",
 ): void {
   const win: {
     name: string;
     opener: Window | null;
-    location: { hostname: string; search: string };
+    location: { hostname: string; search: string; hash: string };
+    document: { title: string; querySelector: () => null };
   } = {
     name,
     opener,
-    location: { hostname, search },
+    location: { hostname, search, hash },
+    document: { title, querySelector: () => null },
   };
   vi.stubGlobal("window", win);
+  vi.stubGlobal("document", win.document);
 }
 
 describe("gate", () => {
@@ -93,11 +98,38 @@ describe("gate", () => {
     expect(shouldBoot()).toBe(false);
   });
 
-  it("clears a stale reauth window.name and boots on live hosts", async () => {
-    stubLocation("fsp.fpt.edu.vn", "", "fsp-reauth", null);
+  it("stays idle for named reauth even with opener gone and empty title", async () => {
+    // CF/COOP strips opener before "Just a moment…" lands — must not boot.
+    stubLocation("fsp.fpt.edu.vn", "", "fsp-reauth", null, "");
     const { shouldBoot, isReauthPopup } = await import("./gate");
+    expect(isReauthPopup()).toBe(true);
+    expect(shouldBoot()).toBe(false);
+    expect(window.name).toBe("fsp-reauth");
+  });
+
+  it("stays idle on Cloudflare challenge even when opener is gone", async () => {
+    stubLocation("fsp.fpt.edu.vn", "", "fsp-reauth", null, "Just a moment...");
+    const { shouldBoot, isReauthPopup, isAuthInterstitial } =
+      await import("./gate");
+    expect(isAuthInterstitial()).toBe(true);
+    expect(isReauthPopup()).toBe(true);
+    expect(shouldBoot()).toBe(false);
+    expect(window.name).toBe("fsp-reauth");
+  });
+
+  it("stays idle on FEID with reauth name when opener is gone", async () => {
+    stubLocation("feid.fpt.edu.vn", "", "fsp-reauth", null);
+    const { shouldBoot, isReauthPopup } = await import("./gate");
+    expect(isReauthPopup()).toBe(true);
+    expect(shouldBoot()).toBe(false);
+  });
+
+  it("stays idle on main-window Cloudflare interstitial without reauth name", async () => {
+    stubLocation("fsp.fpt.edu.vn", "", "", null, "Just a moment...");
+    const { shouldBoot, isAuthInterstitial, isReauthPopup } =
+      await import("./gate");
     expect(isReauthPopup()).toBe(false);
-    expect(shouldBoot()).toBe(true);
-    expect(window.name).toBe("");
+    expect(isAuthInterstitial()).toBe(true);
+    expect(shouldBoot()).toBe(false);
   });
 });

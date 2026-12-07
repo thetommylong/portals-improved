@@ -55,8 +55,11 @@ describe("FspLiveAdapter.reauthenticate", () => {
     const openerStorage = memoryStorage();
 
     const popup = {
+      name: "fsp-reauth",
       closed: false,
       sessionStorage: popupStorage,
+      location: { href: "about:blank", hash: "" },
+      document: { title: "" },
       close: vi.fn(() => {
         popup.closed = true;
       }),
@@ -76,8 +79,13 @@ describe("FspLiveAdapter.reauthenticate", () => {
     const adapter = new FspLiveAdapter();
     const ok = await adapter.reauthenticate(2_000);
     expect(ok).toBe(true);
-    expect(open).toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith(
+      "",
+      "fsp-reauth",
+      expect.stringContaining("popup=yes"),
+    );
     expect(openerStorage.getItem("fsp.oidc.v1.client")).toContain(fresh);
+    expect(popup.name).toBe("");
     expect(popup.close).toHaveBeenCalled();
   });
 

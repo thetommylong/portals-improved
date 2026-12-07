@@ -10,6 +10,7 @@ const ADAPTER_KEY = "portal:adapter";
  * `window.name` for the SSO popup opened by `FspLiveAdapter.reauthenticate`.
  * Survives same-window IdP redirects; gate must stay idle so the shell does
  * not `replaceChildren` over the portal login page in that popup.
+ * Opener clears the name in `finish` before `close` so a leftover tab can boot.
  */
 export const REAUTH_POPUP_NAME = "fsp-reauth";
 
@@ -20,24 +21,46 @@ export function hasLiveAdapter(): boolean {
 }
 
 /**
- * True inside the live SSO popup (`window.open(..., REAUTH_POPUP_NAME)`).
- * `window.name` persists across navigations/reloads, so require a live opener —
- * otherwise a leftover name permanently disables the shell in that tab.
+ * Cloudflare challenge / FEID / FSP auth routes. Opener is often stripped
+ * (COOP) on these pages — still must not inject the shell mid-SSO.
  */
-export function isReauthPopup(): boolean {
-  if (window.name !== REAUTH_POPUP_NAME) return false;
+export function isAuthInterstitial(): boolean {
   try {
-    if (window.opener != null && !window.opener.closed) return true;
+    const title = document.title || "";
+    if (/just a moment|attention required|cloudflare/i.test(title)) {
+      return true;
+    }
+    const host = window.location.hostname.toLowerCase();
+    if (
+      host.includes("cloudflare") ||
+      host.startsWith("challenges.") ||
+      host.includes("feid")
+    ) {
+      return true;
+    }
+    if (/#\/auth\//i.test(window.location.hash || "")) return true;
+    // Managed challenge / Turnstile markers (title may still be empty at start).
+    if (
+      document.querySelector?.(
+        "#challenge-form, #cf-challenge-running, .cf-turnstile, [name=cf-turnstile-response]",
+      )
+    ) {
+      return true;
+    }
   } catch {
-    // Cross-origin opener access can throw; still a popup if name matches mid-SSO.
     return true;
   }
-  try {
-    window.name = "";
-  } catch {
-    // ignore
-  }
   return false;
+}
+
+/**
+ * True inside the live SSO popup (`window.open(..., REAUTH_POPUP_NAME)`).
+ * Name alone is enough: Cloudflare/COOP often nulls `opener` before the
+ * challenge title exists, and reclaiming the name then boots the shell over
+ * Turnstile. Parent clears `popup.name` before close when reauth finishes.
+ */
+export function isReauthPopup(): boolean {
+  return window.name === REAUTH_POPUP_NAME;
 }
 
 /**
@@ -56,6 +79,7 @@ export function isMockForced(): boolean {
 /** Whether the shell (and deferred userscript CSS) should load on this page. */
 export function shouldBoot(): boolean {
   if (isReauthPopup()) return false;
+  if (isAuthInterstitial()) return false;
   return hasLiveAdapter() || isMockForced();
 }
 
