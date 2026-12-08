@@ -8,6 +8,7 @@
   import type { MessageKey } from "../../i18n.svelte";
   import { t } from "../../i18n.svelte";
   import type { AdapterFeatures } from "../../sdk/adapter";
+  import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
 
   export type TourStepId = "home" | "marks" | "header" | "chat" | "outro";
 
@@ -65,6 +66,8 @@
 
   let index = $state(0);
   let hole = $state({ top: 0, left: 0, width: 0, height: 0 });
+  let layerEl = $state<HTMLDivElement>();
+  let focusHandle = $state<OverlayFocusHandle | null>(null);
 
   const step = $derived(steps[index] ?? null);
   const isLast = $derived(index >= steps.length - 1);
@@ -122,12 +125,25 @@
     return () => window.removeEventListener("resize", onResize);
   });
 
+  $effect(() => {
+    if (!open || !layerEl) return;
+    focusHandle = attachOverlayFocus(layerEl, onDone);
+    return () => {
+      focusHandle?.release();
+      focusHandle = null;
+    };
+  });
+
   function next() {
     if (isLast || steps.length === 0) {
       onDone();
       return;
     }
     index += 1;
+    // {#key index} remounts the card; put focus back on the primary action.
+    requestAnimationFrame(() => {
+      layerEl?.querySelector<HTMLElement>(".tour-btn.primary")?.focus();
+    });
   }
 
   const cardWidth = 280;
@@ -149,6 +165,8 @@
     role="dialog"
     aria-modal="true"
     aria-label={t("onboarding.ariaTour")}
+    tabindex="-1"
+    bind:this={layerEl}
   >
     {#if hole.width > 0}
       <div

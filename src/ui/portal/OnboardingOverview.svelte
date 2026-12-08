@@ -58,6 +58,7 @@
 {#if open}
   <dialog
     class="ob-layer"
+    aria-modal="true"
     aria-labelledby="ob-title"
     bind:this={layer}
     use:modalDialog
