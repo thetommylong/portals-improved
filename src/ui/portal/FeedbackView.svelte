@@ -264,13 +264,13 @@
               </section>
               {#if f.comment1}
                 <section class="mark-section">
-                  <span class="mark-label">GK1</span>
+                  <span class="mark-label">{t("feedback.gk1")}</span>
                   <span class="fb-text">{f.comment1}</span>
                 </section>
               {/if}
               {#if f.comment2}
                 <section class="mark-section">
-                  <span class="mark-label">GK2</span>
+                  <span class="mark-label">{t("feedback.gk2")}</span>
                   <span class="fb-text">{f.comment2}</span>
                 </section>
               {/if}
@@ -343,7 +343,7 @@
         </section>
 
         <section class="fb-comments">
-          <label class="fb-label" for="fb-comment1">GK1</label>
+          <label class="fb-label" for="fb-comment1">{t("feedback.gk1")}</label>
           <textarea
             id="fb-comment1"
             class="fb-textarea"
@@ -351,7 +351,7 @@
             placeholder={t("feedback.commentPlaceholder1")}
             bind:value={comment1}
             onblur={() => saveComment(1, comment1)}></textarea>
-          <label class="fb-label" for="fb-comment2">GK2</label>
+          <label class="fb-label" for="fb-comment2">{t("feedback.gk2")}</label>
           <textarea
             id="fb-comment2"
             class="fb-textarea"

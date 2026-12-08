@@ -357,13 +357,13 @@
     void sessionEpoch;
     runtime.adapter.getStudentContext().then(async (ctx) => {
       let termId = "";
-      let termName = "Current Term";
+      let termName = t("shell.currentTerm");
       try {
         const term = await runtime.adapter.getDefaultTerm(ctx.campusId);
         termId = term.termId;
         termName = term.semesterName;
       } catch {
-        /* keep Current Term fallback */
+        /* keep shell.currentTerm fallback */
       }
       agentContext = {
         studentId: ctx.studentId,
