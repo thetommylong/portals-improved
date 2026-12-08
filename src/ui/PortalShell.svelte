@@ -207,8 +207,17 @@
 
   function startOnboardingTour() {
     onboardingOverviewOpen = false;
-    onboardingTourOpen = true;
-    if (narrow) sidebarOpen = true;
+    // Modal <dialog> blocks focus outside until it fully closes; wait it out
+    // before mounting the tour or initial focus lands on <body>.
+    const openTour = () => {
+      if (pageDocument().querySelector("dialog[open]")) {
+        requestAnimationFrame(openTour);
+        return;
+      }
+      onboardingTourOpen = true;
+      if (narrow) sidebarOpen = true;
+    };
+    requestAnimationFrame(openTour);
   }
 
   function replayIntro() {
