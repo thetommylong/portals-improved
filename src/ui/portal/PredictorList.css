@@ -21,7 +21,8 @@
 }
 
 .drawer-preset-btn {
-  height: 26px;
+  height: var(--hit-step);
+  min-height: var(--hit-step);
   padding: 0 10px;
   border: none;
   border-radius: var(--radius-control);
@@ -44,7 +45,8 @@
 
 .drawer-input {
   width: 72px;
-  height: 28px;
+  height: var(--hit-step);
+  min-height: var(--hit-step);
   padding: 0 8px;
   margin-left: auto;
   border: none;

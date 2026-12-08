@@ -724,10 +724,10 @@
   }
 
   .chat-chip {
-    min-height: 28px;
+    min-height: var(--hit-step);
     padding: 0 10px;
     border: 1px solid var(--border-subtle);
-    border-radius: 999px;
+    border-radius: var(--radius-control);
     background: var(--surface-base);
     color: var(--accent);
     font-family: inherit;
