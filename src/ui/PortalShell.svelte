@@ -14,6 +14,13 @@
     RELEASES_URL,
     setLastSeenVersion,
   } from "../onboarding";
+  import {
+    checkForRemoteUpdate,
+    dismissUpdateToast,
+    getCachedRemoteUpdate,
+    shouldShowUpdateToast,
+    type RemoteUpdate,
+  } from "../updateCheck";
   import UnavailableState from "./portal/UnavailableState.svelte";
   import NotificationsPanel from "./portal/NotificationsPanel.svelte";
   import OnboardingOverview from "./portal/OnboardingOverview.svelte";
@@ -210,12 +217,17 @@
     onboardingOverviewOpen = true;
   }
 
+  let availableUpdate = $state<RemoteUpdate | null>(getCachedRemoteUpdate());
+
   $effect(() => {
     if (needsFirstRun()) {
       onboardingOverviewOpen = true;
       return;
     }
+
+    let celebrated = false;
     if (needsUpdateToast()) {
+      celebrated = true;
       notifyAction({
         type: "info",
         message: t("toast.updated", { version: __BUILD__.version }),
@@ -234,6 +246,28 @@
       });
       setLastSeenVersion();
     }
+
+    let cancelled = false;
+    void checkForRemoteUpdate().then((update) => {
+      if (cancelled || !update) return;
+      availableUpdate = update;
+      if (celebrated || !shouldShowUpdateToast(update)) return;
+      notifyAction({
+        type: "info",
+        message: t("toast.updateAvailable", { version: update.version }),
+        actionLabel: t("toast.updateAvailableAction"),
+        onAction: () => {
+          window.open(update.url, "_blank", "noopener,noreferrer");
+        },
+        onDismiss: () => {
+          dismissUpdateToast(update.version);
+        },
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
   });
 
   $effect(() => {
@@ -439,6 +473,7 @@
         bind:open={settingsOpen}
         {narrow}
         trigger={settingsBtn}
+        {availableUpdate}
         onReplayIntro={replayIntro}
       />
     {/snippet}
