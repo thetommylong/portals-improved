@@ -14,7 +14,8 @@
 }
 
 .detail-back {
-  height: 26px;
+  height: var(--hit-step);
+  min-height: var(--hit-step);
   padding: 0 12px;
   border: none;
   border-radius: var(--radius-control);
@@ -93,7 +94,8 @@
 
 .detail-input {
   width: 100%;
-  height: 26px;
+  height: var(--hit-step);
+  min-height: var(--hit-step);
   padding: 0 8px;
   border: none;
   border-radius: 8px;

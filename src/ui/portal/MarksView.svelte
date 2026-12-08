@@ -29,6 +29,7 @@
   let selectedTermId = $state("");
   let marks = $state<MarkCommon[]>([]);
   let loading = $state(false);
+  let loadFailed = $state(false);
 
   trackPageLoading(() => loading);
   let gridWidth = $state(0);
@@ -133,6 +134,7 @@
     if (force || !cache.has(termId)) {
       loading = true;
     }
+    loadFailed = false;
     try {
       const year = `${term.academicStartYear}-${term.academicEndYear}`;
       const data = await runtime.adapter.getMarkCommonByStudent(
@@ -146,6 +148,7 @@
         marks = data;
       }
     } catch (err) {
+      if (!cache.has(termId)) loadFailed = true;
       noteFetchFailure(err, {
         hasCache: cache.has(termId),
         failMessage: t("toast.marksFailed"),
@@ -212,6 +215,13 @@
   <div class="marks-body">
     {#if loading}
       <MarksGridSkeleton />
+    {:else if loadFailed}
+      <div class="load-failed" role="alert">
+        <p>{t("status.loadFailed")}</p>
+        <button type="button" class="load-failed-retry" onclick={refresh}
+          >{t("status.retry")}</button
+        >
+      </div>
     {:else if marks.length === 0}
       <p class="marks-empty" role="status">{t("marks.empty")}</p>
     {:else}

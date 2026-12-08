@@ -21,6 +21,7 @@
     type ChromeChoice,
   } from "../../shellChrome.svelte";
   import { RELEASES_URL } from "../../onboarding";
+  import type { RemoteUpdate } from "../../updateCheck";
   import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
   import { backdropFade, scalePop } from "./popTransition";
 
@@ -28,12 +29,14 @@
     open = $bindable(false),
     narrow = false,
     trigger,
+    availableUpdate = null,
     onReplayIntro,
   }: {
     open?: boolean;
     narrow?: boolean;
     /** Settings gear — outside-click ignores this node. */
     trigger?: HTMLElement;
+    availableUpdate?: RemoteUpdate | null;
     onReplayIntro?: () => void;
   } = $props();
 
@@ -464,6 +467,13 @@
                 {t("settings.buildUnreleased")}
               </p>
             {/if}
+            {#if availableUpdate}
+              <p class="about-update" role="status">
+                {t("settings.updateAvailable", {
+                  version: availableUpdate.version,
+                })}
+              </p>
+            {/if}
             <p class="about-disclaimer">{t("settings.disclaimer")}</p>
             <div class="about-actions">
               <a
@@ -478,6 +488,16 @@
                 <button type="button" class="about-btn" onclick={onReplayIntro}>
                   {t("settings.replayIntro")}
                 </button>
+              {/if}
+              {#if availableUpdate}
+                <a
+                  class="about-btn"
+                  href={availableUpdate.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("settings.updateNow")}
+                </a>
               {/if}
               <a
                 class="about-link"
@@ -938,6 +958,16 @@
     font-size: 12px;
     line-height: 1.4;
     color: var(--warning-ink);
+  }
+
+  .about-update {
+    margin: 0 0 8px;
+    max-width: 28ch;
+    font-family: "Google Sans Flex", system-ui, sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--info-ink);
   }
 
   .about-disclaimer {

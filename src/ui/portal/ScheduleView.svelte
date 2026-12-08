@@ -31,6 +31,7 @@
   let selectedDate = $state(Temporal.Now.plainDateISO());
   let entries = $state<ScheduleEntry[]>([]);
   let loading = $state(false);
+  let loadFailed = $state(false);
 
   trackPageLoading(() => loading);
   let nowMinutes = $state(minutesNow());
@@ -50,6 +51,7 @@
   async function load(date: Temporal.PlainDate, force = false): Promise<void> {
     const [monday] = getWeek(date);
     const key = monday.toString();
+    loadFailed = false;
 
     if (!force) {
       const cached = cache.get(key);
@@ -82,6 +84,7 @@
         entries = data;
       }
     } catch (err) {
+      if (!cache.has(key)) loadFailed = true;
       noteFetchFailure(err, {
         hasCache: cache.has(key),
         failMessage: t("toast.timetableFailed"),
@@ -328,149 +331,167 @@
   {#if loading && entries.length === 0}
     <span class="sk-sr">{t("status.loading")}</span>
   {/if}
-  <div class="schedule-body" bind:this={scroller}>
-    {#if isDesktop}
-      <div class="schedule-inner" style="height: {gridHeight + DAY_HEADER_H}px">
-        <div class="time-gutter">
-          <div
-            class="time-gutter-corner"
-            aria-hidden="true"
-            style="height: {DAY_HEADER_H}px"
-          ></div>
-          {#each hours as hour (hour)}
-            <span
-              class="time-label"
+  {#if loadFailed && entries.length === 0 && !loading}
+    <div class="load-failed" role="alert">
+      <p>{t("status.loadFailed")}</p>
+      <button
+        type="button"
+        class="load-failed-retry"
+        onclick={() => void load(selectedDate, true)}
+        >{t("status.retry")}</button
+      >
+    </div>
+  {:else}
+    <div class="schedule-body" bind:this={scroller}>
+      {#if isDesktop}
+        <div
+          class="schedule-inner"
+          style="height: {gridHeight + DAY_HEADER_H}px"
+        >
+          <div class="time-gutter">
+            <div
+              class="time-gutter-corner"
               aria-hidden="true"
-              style="top: {DAY_HEADER_H +
-                ((hour * 60 - range.startMin) / 60) * HOUR_PX}px"
-            >
-              {formatHour(hour)}
-            </span>
-          {/each}
-        </div>
-
-        <div class="week-main">
-          <div class="day-headers">
-            {#each weekDays as day (day.toString())}
-              <div class="day-header" class:today={day.toString() === todayIso}>
-                <span class="day-header-name">{dayHeaderLabel(day)}</span>
-                <span class="day-header-num">{day.day}</span>
-              </div>
+              style="height: {DAY_HEADER_H}px"
+            ></div>
+            {#each hours as hour (hour)}
+              <span
+                class="time-label"
+                aria-hidden="true"
+                style="top: {DAY_HEADER_H +
+                  ((hour * 60 - range.startMin) / 60) * HOUR_PX}px"
+              >
+                {formatHour(hour)}
+              </span>
             {/each}
           </div>
 
-          <div
-            class="day-grid week-grid"
-            style="height: {gridHeight}px; grid-template-columns: repeat(7, 1fr)"
-          >
-            {#each weekDays as day, di (day.toString())}
-              {@const list = sortedEntries(entriesFor(day))}
-              <div class="day-column">
-                <div class="events">
-                  {#if loading && entries.length === 0}
-                    {#each skeletonLessonsForDay(di, gridHeight) as block (block.key)}
-                      {@render skeletonLesson(block.top, block.height)}
-                    {/each}
-                  {:else}
-                    {#each list as entry, i (entry.id)}
-                      <div
-                        class="event"
-                        style="top: {eventTop(
-                          entry,
-                        )}px; height: {effectiveHeight(list, i)}px"
-                      >
-                        <LessonCard
-                          {entry}
-                          height={effectiveHeight(list, i)}
-                          onneed={handleNeed}
-                          onopen={() => openEntry(entry)}
-                        />
-                      </div>
-                    {/each}
-                  {/if}
+          <div class="week-main">
+            <div class="day-headers">
+              {#each weekDays as day (day.toString())}
+                <div
+                  class="day-header"
+                  class:today={day.toString() === todayIso}
+                >
+                  <span class="day-header-name">{dayHeaderLabel(day)}</span>
+                  <span class="day-header-num">{day.day}</span>
                 </div>
-              </div>
-            {/each}
+              {/each}
+            </div>
 
-            {#if weekHasToday && nowInRange && !(loading && entries.length === 0)}
+            <div
+              class="day-grid week-grid"
+              style="height: {gridHeight}px; grid-template-columns: repeat(7, 1fr)"
+            >
+              {#each weekDays as day, di (day.toString())}
+                {@const list = sortedEntries(entriesFor(day))}
+                <div class="day-column">
+                  <div class="events">
+                    {#if loading && entries.length === 0}
+                      {#each skeletonLessonsForDay(di, gridHeight) as block (block.key)}
+                        {@render skeletonLesson(block.top, block.height)}
+                      {/each}
+                    {:else}
+                      {#each list as entry, i (entry.id)}
+                        <div
+                          class="event"
+                          style="top: {eventTop(
+                            entry,
+                          )}px; height: {effectiveHeight(list, i)}px"
+                        >
+                          <LessonCard
+                            {entry}
+                            height={effectiveHeight(list, i)}
+                            onneed={handleNeed}
+                            onopen={() => openEntry(entry)}
+                          />
+                        </div>
+                      {/each}
+                    {/if}
+                  </div>
+                </div>
+              {/each}
+
+              {#if weekHasToday && nowInRange && !(loading && entries.length === 0)}
+                <div
+                  class="now-line-row"
+                  aria-hidden="true"
+                  style="top: {nowLineTop}px"
+                >
+                  {#each weekDays as day (day.toString())}
+                    <div
+                      class="now-line-seg"
+                      class:current={day.toString() === todayIso}
+                    >
+                      {#if day.toString() === todayIso}
+                        <span class="now-dot"></span>
+                      {/if}
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+          </div>
+        </div>
+      {:else}
+        <div class="schedule-inner" style="height: {gridHeight}px">
+          <div class="time-gutter">
+            {#each hours as hour (hour)}
+              <span
+                class="time-label"
+                aria-hidden="true"
+                style="top: {((hour * 60 - range.startMin) / 60) * HOUR_PX}px"
+              >
+                {formatHour(hour)}
+              </span>
+            {/each}
+          </div>
+
+          <div class="day-grid">
+            <div class="events">
+              {#if loading && entries.length === 0}
+                {#each skeletonLessonsForDay(selectedDate.dayOfWeek % 7, gridHeight) as block (block.key)}
+                  {@render skeletonLesson(block.top, block.height)}
+                {/each}
+              {:else}
+                {#each dayList as entry, i (entry.id)}
+                  <div
+                    class="event"
+                    style="top: {eventTop(entry)}px; height: {effectiveHeight(
+                      dayList,
+                      i,
+                    )}px"
+                  >
+                    <LessonCard
+                      {entry}
+                      height={effectiveHeight(dayList, i)}
+                      onneed={handleNeed}
+                      onopen={() => openEntry(entry)}
+                    />
+                  </div>
+                {/each}
+              {/if}
+            </div>
+            {#if isToday && nowInRange && !(loading && entries.length === 0)}
               <div
-                class="now-line-row"
+                class="now-line"
                 aria-hidden="true"
                 style="top: {nowLineTop}px"
               >
-                {#each weekDays as day (day.toString())}
-                  <div
-                    class="now-line-seg"
-                    class:current={day.toString() === todayIso}
-                  >
-                    {#if day.toString() === todayIso}
-                      <span class="now-dot"></span>
-                    {/if}
-                  </div>
-                {/each}
+                <span class="now-dot"></span>
+              </div>
+            {/if}
+
+            {#if !loading && dayEntries.length === 0}
+              <div class="schedule-empty" role="status">
+                {t("schedule.noClasses")}
               </div>
             {/if}
           </div>
         </div>
-      </div>
-    {:else}
-      <div class="schedule-inner" style="height: {gridHeight}px">
-        <div class="time-gutter">
-          {#each hours as hour (hour)}
-            <span
-              class="time-label"
-              aria-hidden="true"
-              style="top: {((hour * 60 - range.startMin) / 60) * HOUR_PX}px"
-            >
-              {formatHour(hour)}
-            </span>
-          {/each}
-        </div>
-
-        <div class="day-grid">
-          <div class="events">
-            {#if loading && entries.length === 0}
-              {#each skeletonLessonsForDay(selectedDate.dayOfWeek % 7, gridHeight) as block (block.key)}
-                {@render skeletonLesson(block.top, block.height)}
-              {/each}
-            {:else}
-              {#each dayList as entry, i (entry.id)}
-                <div
-                  class="event"
-                  style="top: {eventTop(entry)}px; height: {effectiveHeight(
-                    dayList,
-                    i,
-                  )}px"
-                >
-                  <LessonCard
-                    {entry}
-                    height={effectiveHeight(dayList, i)}
-                    onneed={handleNeed}
-                    onopen={() => openEntry(entry)}
-                  />
-                </div>
-              {/each}
-            {/if}
-          </div>
-          {#if isToday && nowInRange && !(loading && entries.length === 0)}
-            <div
-              class="now-line"
-              aria-hidden="true"
-              style="top: {nowLineTop}px"
-            >
-              <span class="now-dot"></span>
-            </div>
-          {/if}
-
-          {#if !loading && dayEntries.length === 0}
-            <div class="schedule-empty" role="status">
-              {t("schedule.noClasses")}
-            </div>
-          {/if}
-        </div>
-      </div>
-    {/if}
-  </div>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 {#snippet skeletonLesson(top: number, height: number)}

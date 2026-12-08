@@ -15,6 +15,7 @@
 
   let items = $state<StudentHomeWork[]>([]);
   let loading = $state(false);
+  let loadFailed = $state(false);
 
   trackPageLoading(() => loading);
 
@@ -47,6 +48,7 @@
 
   async function load(force = false): Promise<void> {
     loading = true;
+    loadFailed = false;
     let cached: StudentHomeWork[] | null = null;
     try {
       const ctx = await runtime.adapter.getStudentContext();
@@ -63,8 +65,10 @@
       items = data;
       writeListCache(key, data);
     } catch (err) {
+      const hasCache = !!cached || items.length > 0;
+      if (!hasCache) loadFailed = true;
       noteFetchFailure(err, {
-        hasCache: !!cached || items.length > 0,
+        hasCache,
         failMessage: t("toast.homeworksFailed"),
         offlineMessage: t("toast.offline"),
       });
@@ -84,6 +88,13 @@
   <div class="feedback-body">
     {#if loading}
       <CardListSkeleton />
+    {:else if loadFailed}
+      <div class="load-failed" role="alert">
+        <p>{t("status.loadFailed")}</p>
+        <button type="button" class="load-failed-retry" onclick={refresh}
+          >{t("status.retry")}</button
+        >
+      </div>
     {:else if items.length === 0}
       <p class="feedback-empty" role="status">{t("homeworks.empty")}</p>
     {:else}

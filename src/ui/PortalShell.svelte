@@ -14,6 +14,13 @@
     RELEASES_URL,
     setLastSeenVersion,
   } from "../onboarding";
+  import {
+    checkForRemoteUpdate,
+    dismissUpdateToast,
+    getCachedRemoteUpdate,
+    shouldShowUpdateToast,
+    type RemoteUpdate,
+  } from "../updateCheck";
   import UnavailableState from "./portal/UnavailableState.svelte";
   import NotificationsPanel from "./portal/NotificationsPanel.svelte";
   import OnboardingOverview from "./portal/OnboardingOverview.svelte";
@@ -200,8 +207,17 @@
 
   function startOnboardingTour() {
     onboardingOverviewOpen = false;
-    onboardingTourOpen = true;
-    if (narrow) sidebarOpen = true;
+    // Modal <dialog> blocks focus outside until it fully closes; wait it out
+    // before mounting the tour or initial focus lands on <body>.
+    const openTour = () => {
+      if (pageDocument().querySelector("dialog[open]")) {
+        requestAnimationFrame(openTour);
+        return;
+      }
+      onboardingTourOpen = true;
+      if (narrow) sidebarOpen = true;
+    };
+    requestAnimationFrame(openTour);
   }
 
   function replayIntro() {
@@ -210,12 +226,17 @@
     onboardingOverviewOpen = true;
   }
 
+  let availableUpdate = $state<RemoteUpdate | null>(getCachedRemoteUpdate());
+
   $effect(() => {
     if (needsFirstRun()) {
       onboardingOverviewOpen = true;
       return;
     }
+
+    let celebrated = false;
     if (needsUpdateToast()) {
+      celebrated = true;
       notifyAction({
         type: "info",
         message: t("toast.updated", { version: __BUILD__.version }),
@@ -234,6 +255,28 @@
       });
       setLastSeenVersion();
     }
+
+    let cancelled = false;
+    void checkForRemoteUpdate().then((update) => {
+      if (cancelled || !update) return;
+      availableUpdate = update;
+      if (celebrated || !shouldShowUpdateToast(update)) return;
+      notifyAction({
+        type: "info",
+        message: t("toast.updateAvailable", { version: update.version }),
+        actionLabel: t("toast.updateAvailableAction"),
+        onAction: () => {
+          window.open(update.url, "_blank", "noopener,noreferrer");
+        },
+        onDismiss: () => {
+          dismissUpdateToast(update.version);
+        },
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
   });
 
   $effect(() => {
@@ -323,13 +366,13 @@
     void sessionEpoch;
     runtime.adapter.getStudentContext().then(async (ctx) => {
       let termId = "";
-      let termName = "Current Term";
+      let termName = t("shell.currentTerm");
       try {
         const term = await runtime.adapter.getDefaultTerm(ctx.campusId);
         termId = term.termId;
         termName = term.semesterName;
       } catch {
-        /* keep Current Term fallback */
+        /* keep shell.currentTerm fallback */
       }
       agentContext = {
         studentId: ctx.studentId,
@@ -439,6 +482,7 @@
         bind:open={settingsOpen}
         {narrow}
         trigger={settingsBtn}
+        {availableUpdate}
         onReplayIntro={replayIntro}
       />
     {/snippet}
@@ -468,7 +512,12 @@
       {avatar}
     />
 
-    <main id="fsp-main" class="main" tabindex="-1">
+    <main
+      id="fsp-main"
+      class="main"
+      tabindex="-1"
+      inert={narrow && sidebarOpen}
+    >
       {#if activeNav === "homeworks"}
         {#if runtime.adapter.features.homeworks}
           {@const HomeworksViewComp = views.HomeworksViewComp}

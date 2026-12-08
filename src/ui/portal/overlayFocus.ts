@@ -29,12 +29,20 @@ export function attachOverlayFocus(
       (el) => !el.hasAttribute("disabled") && el.tabIndex !== -1,
     );
 
-  const first = focusables()[0] ?? container;
-  if (typeof first.focus === "function") {
-    first.focus();
-  } else {
-    container.focus();
-  }
+  const focusInitial = () => {
+    const first = focusables()[0] ?? container;
+    if (typeof first.focus === "function") {
+      first.focus({ preventScroll: true });
+    } else if (typeof container.focus === "function") {
+      container.focus({ preventScroll: true });
+    }
+  };
+  // Sync focus can lose to a closing <dialog> restore (e.g. overview → tour).
+  focusInitial();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(focusInitial);
+  });
+  const retry = window.setTimeout(focusInitial, 50);
 
   function onKeydown(e: KeyboardEvent): void {
     if (e.key === "Escape") {
@@ -67,6 +75,7 @@ export function attachOverlayFocus(
   return {
     onKeydown,
     release() {
+      window.clearTimeout(retry);
       container.removeEventListener("keydown", onKeydown);
       previouslyFocused?.focus?.();
     },

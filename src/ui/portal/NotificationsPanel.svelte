@@ -102,10 +102,10 @@
     const then = new Date(iso).getTime();
     const mins = Math.max(0, Math.round((Date.now() - then) / 60000));
     if (mins < 1) return t("notif.now");
-    if (mins < 60) return `${mins}m`;
+    if (mins < 60) return t("notif.mins", { n: mins });
     const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h`;
-    return `${Math.floor(hours / 24)}d`;
+    if (hours < 24) return t("notif.hours", { n: hours });
+    return t("notif.days", { n: Math.floor(hours / 24) });
   }
 
   let panelEl = $state<HTMLDivElement>();
@@ -158,7 +158,14 @@
       {#if loading && !result}
         <p class="notif-status" role="status">{t("status.loading")}</p>
       {:else if error}
-        <p class="notif-status" role="status">{t("notif.failed")}</p>
+        <div class="load-failed notif-load-failed" role="alert">
+          <p>{t("notif.failed")}</p>
+          <button
+            type="button"
+            class="load-failed-retry"
+            onclick={() => void load()}>{t("status.retry")}</button
+          >
+        </div>
       {:else if result && result.notifications.length === 0}
         <p class="notif-status" role="status">{t("notif.empty")}</p>
       {:else if result}
