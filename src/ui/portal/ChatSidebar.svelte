@@ -59,6 +59,7 @@
   let panelEl = $state<HTMLDivElement>();
   let textareaEl = $state<HTMLTextAreaElement>();
   let clearCancelBtn = $state<HTMLButtonElement>();
+  let clearConfirmEl = $state<HTMLDivElement>();
   let focusHandle = $state<OverlayFocusHandle | null>(null);
   let configured = $state(isConfigured());
   let setupKey = $state("");
@@ -103,7 +104,7 @@
   });
 
   $effect(() => {
-    if (!panelEl) return;
+    if (!panelEl || clearConfirm) return;
     focusComposer();
 
     // Desktop side panel: keep schedule/nav reachable. Mobile overlay: trap.
@@ -129,8 +130,10 @@
   });
 
   $effect(() => {
-    if (!clearConfirm) return;
+    if (!clearConfirm || !clearConfirmEl) return;
+    const handle = attachOverlayFocus(clearConfirmEl, cancelClear);
     requestAnimationFrame(() => clearCancelBtn?.focus());
+    return () => handle.release();
   });
 
   function saveSetup() {
@@ -350,6 +353,8 @@
       aria-modal="true"
       aria-labelledby="chat-clear-title"
       aria-describedby="chat-clear-body"
+      tabindex="-1"
+      bind:this={clearConfirmEl}
       transition:scale={scalePop()}
     >
       <p id="chat-clear-title" class="chat-clear-title">

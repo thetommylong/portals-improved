@@ -17,6 +17,7 @@
     type NavItem,
     type PageId,
   } from "./navCatalog";
+  import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
 
   let {
     open = $bindable(false),
@@ -37,6 +38,19 @@
   } = $props();
 
   let sidebarResizing = $state(false);
+  let asideEl = $state<HTMLElement>();
+  let focusHandle = $state<OverlayFocusHandle | null>(null);
+
+  $effect(() => {
+    if (!narrow || !open || !asideEl) return;
+    focusHandle = attachOverlayFocus(asideEl, () => {
+      open = false;
+    });
+    return () => {
+      focusHandle?.release();
+      focusHandle = null;
+    };
+  });
 
   const navItems = $derived(
     ALL_NAV_ITEMS.filter(
@@ -116,6 +130,8 @@
     style={!narrow ? `width: ${shellChrome.sidebarWidth}px` : undefined}
     aria-hidden={!open}
     inert={!open}
+    tabindex="-1"
+    bind:this={asideEl}
   >
     <div class="profile">
       {#if avatar}

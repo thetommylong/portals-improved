@@ -503,7 +503,12 @@
       {avatar}
     />
 
-    <main id="fsp-main" class="main" tabindex="-1">
+    <main
+      id="fsp-main"
+      class="main"
+      tabindex="-1"
+      inert={narrow && sidebarOpen}
+    >
       {#if activeNav === "homeworks"}
         {#if runtime.adapter.features.homeworks}
           {@const HomeworksViewComp = views.HomeworksViewComp}
