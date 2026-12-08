@@ -78,10 +78,10 @@
       </ul>
       <p class="ob-disclaimer">{t("settings.disclaimer")}</p>
       <div class="ob-actions">
-        <button type="button" class="ob-btn primary" onclick={onDismiss}>
+        <button type="button" class="ob-btn" onclick={onDismiss}>
           {t("onboarding.gotIt")}
         </button>
-        <button type="button" class="ob-btn" onclick={onStartTour}>
+        <button type="button" class="ob-btn primary" onclick={onStartTour}>
           {t("onboarding.showAround")}
         </button>
       </div>
