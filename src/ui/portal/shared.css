@@ -143,6 +143,40 @@
   color: var(--text-secondary);
 }
 
+#fsp-qol-root .load-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+#fsp-qol-root .load-failed p {
+  margin: 0;
+  font-family: "Google Sans Flex", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+#fsp-qol-root .load-failed-retry {
+  font-family: "Google Sans Flex", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: var(--hit-control, 32px);
+  padding: 6px 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-base);
+  color: var(--text);
+  cursor: pointer;
+}
+
+#fsp-qol-root .load-failed-retry:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 1px;
+}
+
 #fsp-qol-root .homeworks {
   display: flex;
   flex-direction: column;

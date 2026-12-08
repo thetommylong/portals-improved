@@ -21,6 +21,7 @@
   let pending = $state<StudentFeedbackLecturerResult[]>([]);
   let submitted = $state<StudentFeedbackLecturerResult[]>([]);
   let loading = $state(false);
+  let loadFailed = $state(false);
 
   trackPageLoading(() => loading);
 
@@ -53,6 +54,7 @@
 
   async function load(force = false): Promise<void> {
     loading = true;
+    loadFailed = false;
     const key = cacheKey("feedback", studentId);
     let cached: {
       pending: StudentFeedbackLecturerResult[];
@@ -74,8 +76,10 @@
         submitted: data.feedbacks,
       });
     } catch (err) {
+      const hasCache = !!cached || pending.length > 0 || submitted.length > 0;
+      if (!hasCache) loadFailed = true;
       noteFetchFailure(err, {
-        hasCache: !!cached || pending.length > 0 || submitted.length > 0,
+        hasCache,
         failMessage: t("toast.feedbackFailed"),
         offlineMessage: t("toast.offline"),
       });
@@ -198,6 +202,13 @@
   <div class="feedback-body">
     {#if loading}
       <CardListSkeleton />
+    {:else if loadFailed}
+      <div class="load-failed" role="alert">
+        <p>{t("status.loadFailed")}</p>
+        <button type="button" class="load-failed-retry" onclick={refresh}
+          >{t("status.retry")}</button
+        >
+      </div>
     {:else if pending.length === 0 && submitted.length === 0}
       <p class="feedback-empty" role="status">{t("feedback.empty")}</p>
     {:else}

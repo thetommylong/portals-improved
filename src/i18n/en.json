@@ -130,6 +130,8 @@
   "toast.authRestored": "Signed in. You can continue.",
   "toast.authFailed": "Sign-in didn’t finish. Try again.",
   "status.loading": "Loading…",
+  "status.loadFailed": "Couldn't load this.",
+  "status.retry": "Retry",
   "label.term": "Semester",
   "label.teacher": "Lecturer",
   "label.files": "Files",

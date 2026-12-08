@@ -29,6 +29,7 @@
 
   let items = $state<StandingItem[]>([]);
   let loading = $state(false);
+  let loadFailed = $state(false);
 
   trackPageLoading(() => loading);
   let expandedId = $state<string | null>(null);
@@ -60,6 +61,7 @@
 
   async function load(force = false): Promise<void> {
     loading = true;
+    loadFailed = false;
     const key = cacheKey("standing", studentId);
     let cached: StandingItem[] | null = null;
     if (!force) {
@@ -113,8 +115,10 @@
       );
       writeListCache(key, items);
     } catch (err) {
+      const hasCache = !!cached || items.length > 0;
+      if (!hasCache) loadFailed = true;
       noteFetchFailure(err, {
-        hasCache: !!cached || items.length > 0,
+        hasCache,
         failMessage: t("toast.standingFailed"),
         offlineMessage: t("toast.offline"),
       });
@@ -144,6 +148,13 @@
   <div class="marks-body">
     {#if loading}
       <MarksGridSkeleton />
+    {:else if loadFailed}
+      <div class="load-failed" role="alert">
+        <p>{t("status.loadFailed")}</p>
+        <button type="button" class="load-failed-retry" onclick={refresh}
+          >{t("status.retry")}</button
+        >
+      </div>
     {:else if items.length === 0}
       <p class="marks-empty" role="status">{t("standing.empty")}</p>
     {:else if filtered.length === 0}

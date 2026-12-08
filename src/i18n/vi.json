@@ -130,6 +130,8 @@
   "toast.authRestored": "Đã đăng nhập. Bạn có thể tiếp tục.",
   "toast.authFailed": "Đăng nhập chưa xong. Thử lại.",
   "status.loading": "Đang tải…",
+  "status.loadFailed": "Tải không được.",
+  "status.retry": "Thử lại",
   "label.term": "Học kỳ",
   "label.teacher": "GV",
   "label.files": "Tệp",

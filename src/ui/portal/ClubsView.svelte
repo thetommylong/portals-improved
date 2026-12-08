@@ -20,6 +20,7 @@
   let selectedTermId = $state("");
   let clubs = $state<Club[]>([]);
   let loading = $state(false);
+  let loadFailed = $state(false);
 
   trackPageLoading(() => loading);
   let gridWidth = $state(0);
@@ -68,13 +69,16 @@
     }
 
     loading = true;
+    loadFailed = false;
     try {
       const data = await runtime.adapter.getClubsByTerm(termId, studentId);
       clubs = data;
       writeListCache(key, data);
     } catch (err) {
+      const hasCache = !!cached || clubs.length > 0;
+      if (!hasCache) loadFailed = true;
       noteFetchFailure(err, {
-        hasCache: !!cached || clubs.length > 0,
+        hasCache,
         failMessage: t("toast.clubsFailed"),
         offlineMessage: t("toast.offline"),
       });
@@ -120,6 +124,13 @@
   <div class="marks-body">
     {#if loading}
       <MarksGridSkeleton />
+    {:else if loadFailed}
+      <div class="load-failed" role="alert">
+        <p>{t("status.loadFailed")}</p>
+        <button type="button" class="load-failed-retry" onclick={refresh}
+          >{t("status.retry")}</button
+        >
+      </div>
     {:else if clubs.length === 0}
       <p class="marks-empty" role="status">{t("clubs.empty")}</p>
     {:else}
