@@ -28,14 +28,11 @@
   let {
     open = $bindable(false),
     narrow = false,
-    trigger,
     availableUpdate = null,
     onReplayIntro,
   }: {
     open?: boolean;
     narrow?: boolean;
-    /** Settings gear — outside-click ignores this node. */
-    trigger?: HTMLElement;
     availableUpdate?: RemoteUpdate | null;
     onReplayIntro?: () => void;
   } = $props();
@@ -206,16 +203,22 @@
       settingsPop,
       tryClose,
     );
-    function onPointerdown(e: Event) {
+    function onOutside(e: Event) {
       if (!(e.target instanceof Node)) return;
       const pop = settingsPop;
       if (pop && pop.contains(e.target)) return;
-      if (trigger && trigger.contains(e.target)) return;
+      // Capture + stop so behind controls (and a11y .click()) never run when
+      // dirty deny keeps the popover open. Trigger is included so the gear
+      // honors tryClose instead of force-toggling.
+      e.preventDefault();
+      e.stopPropagation();
       tryClose();
     }
-    document.addEventListener("pointerdown", onPointerdown);
+    document.addEventListener("pointerdown", onOutside, true);
+    document.addEventListener("click", onOutside, true);
     return () => {
-      document.removeEventListener("pointerdown", onPointerdown);
+      document.removeEventListener("pointerdown", onOutside, true);
+      document.removeEventListener("click", onOutside, true);
       handle.release();
     };
   });
@@ -238,14 +241,12 @@
 
 {#if open}
   <div class="settings-layer" class:as-modal={narrow}>
-    {#if narrow}
-      <div
-        class="settings-scrim"
-        role="presentation"
-        onclick={tryClose}
-        transition:fade={backdropFade()}
-      ></div>
-    {/if}
+    <div
+      class="settings-scrim"
+      role="presentation"
+      onclick={tryClose}
+      transition:fade={backdropFade()}
+    ></div>
     <div
       class="settings-pop"
       class:deny={denyFlash}
@@ -531,8 +532,17 @@
     display: contents;
   }
 
+  /* Desktop: invisible full-viewport hit catcher (narrow modal tints it). */
   .settings-scrim {
-    display: none;
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+    margin: 0;
+    border: none;
+    padding: 0;
+    background: transparent;
+    cursor: default;
   }
 
   .settings-pop {

@@ -468,8 +468,8 @@
     onDateChange={(iso) => pages.home?.setDate(iso)}
     onToggleChat={toggleChat}
     onToggleSettings={() => {
-      if (settingsOpen) closeSettings();
-      else openSettings();
+      // Close path owned by ShellSettings.tryClose (dirty deny); only open here.
+      if (!settingsOpen) openSettings();
     }}
     onOpenSettings={openSettings}
     onCloseSettings={closeSettings}
@@ -481,7 +481,6 @@
       <ShellSettings
         bind:open={settingsOpen}
         {narrow}
-        trigger={settingsBtn}
         {availableUpdate}
         onReplayIntro={replayIntro}
       />
