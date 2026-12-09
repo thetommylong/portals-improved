@@ -151,6 +151,7 @@
     denyFlash = false;
     queueMicrotask(() => {
       denyFlash = true;
+      settingsPop?.querySelector<HTMLElement>(".btn-save")?.focus();
     });
     window.setTimeout(() => {
       denyFlash = false;
@@ -172,6 +173,32 @@
       return;
     }
     tab = next;
+  }
+
+  function onTabListKeydown(e: KeyboardEvent) {
+    const order: SettingsTab[] = ["look", "lang", "about"];
+    const i = order.indexOf(tab);
+    if (i < 0) return;
+    let next = i;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown")
+      next = (i + 1) % order.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp")
+      next = (i - 1 + order.length) % order.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = order.length - 1;
+    else return;
+    e.preventDefault();
+    const target = order[next]!;
+    if (target === "about" && dirty) {
+      deny();
+      return;
+    }
+    tab = target;
+    queueMicrotask(() => {
+      settingsPop
+        ?.querySelector<HTMLElement>(`[role="tab"][data-tab="${target}"]`)
+        ?.focus();
+    });
   }
 
   function save() {
@@ -260,14 +287,20 @@
       <div
         class="settings-segs"
         role="tablist"
+        tabindex="-1"
         aria-label={t("aria.appearance")}
+        onkeydown={onTabListKeydown}
       >
         <button
           type="button"
           class="settings-seg"
           class:on={tab === "look"}
           role="tab"
+          id="settings-tab-look"
+          data-tab="look"
+          aria-controls="settings-panel-look"
           aria-selected={tab === "look"}
+          tabindex={tab === "look" ? 0 : -1}
           onclick={() => selectTab("look")}
         >
           {t("settings.look")}
@@ -277,7 +310,11 @@
           class="settings-seg"
           class:on={tab === "lang"}
           role="tab"
+          id="settings-tab-lang"
+          data-tab="lang"
+          aria-controls="settings-panel-lang"
           aria-selected={tab === "lang"}
+          tabindex={tab === "lang" ? 0 : -1}
           onclick={() => selectTab("lang")}
         >
           {t("settings.language")}
@@ -288,8 +325,12 @@
           class:on={tab === "about"}
           class:locked={dirty}
           role="tab"
+          id="settings-tab-about"
+          data-tab="about"
+          aria-controls="settings-panel-about"
           aria-selected={tab === "about"}
           aria-disabled={dirty}
+          tabindex={tab === "about" ? 0 : -1}
           onclick={() => selectTab("about")}
         >
           {t("settings.about")}
@@ -298,216 +339,241 @@
 
       <div class="settings-body">
         {#if tab === "look"}
-          <p class="settings-title">{t("settings.flavor")}</p>
           <div
-            class="settings-flavors"
-            role="radiogroup"
-            tabindex="0"
-            aria-label={t("settings.flavor")}
-            onkeydown={(e) =>
-              onRadioGroupKeydown(e, FLAVOR_OPTIONS, draft.flavor, (v) =>
-                patch({ flavor: v as FlavorChoice }),
-              )}
+            class="settings-panel"
+            role="tabpanel"
+            id="settings-panel-look"
+            aria-labelledby="settings-tab-look"
           >
-            {#each FLAVOR_OPTIONS as option (option)}
-              <button
-                type="button"
-                class="flavor-card"
-                class:selected={draft.flavor === option}
-                role="radio"
-                aria-checked={draft.flavor === option}
-                tabindex={draft.flavor === option ? 0 : -1}
-                onclick={() => patch({ flavor: option })}
-              >
-                <span
-                  class="flavor-swatch"
-                  style:background={flavorSwatch(option)}
-                ></span>
-                <span class="flavor-label">{flavorLabel(option)}</span>
-              </button>
-            {/each}
-          </div>
-          {#if draft.flavor === "system"}
-            <p class="settings-title">{t("settings.darkGroup")}</p>
+            <p class="settings-title">{t("settings.flavor")}</p>
             <div
-              class="settings-flavors trio"
+              class="settings-flavors"
               role="radiogroup"
               tabindex="0"
-              aria-label={t("settings.darkFlavor")}
+              aria-label={t("settings.flavor")}
               onkeydown={(e) =>
-                onRadioGroupKeydown(e, DARK_FLAVORS, draft.systemDark, (v) =>
-                  patch({ systemDark: v as DarkFlavorChoice }),
+                onRadioGroupKeydown(e, FLAVOR_OPTIONS, draft.flavor, (v) =>
+                  patch({ flavor: v as FlavorChoice }),
                 )}
             >
-              {#each DARK_FLAVORS as dark (dark)}
+              {#each FLAVOR_OPTIONS as option (option)}
                 <button
                   type="button"
-                  class="settings-flavor"
-                  class:selected={draft.systemDark === dark}
+                  class="flavor-card"
+                  class:selected={draft.flavor === option}
                   role="radio"
-                  aria-checked={draft.systemDark === dark}
-                  tabindex={draft.systemDark === dark ? 0 : -1}
-                  onclick={() => patch({ systemDark: dark })}
+                  aria-checked={draft.flavor === option}
+                  tabindex={draft.flavor === option ? 0 : -1}
+                  onclick={() => patch({ flavor: option })}
                 >
-                  {dark[0].toUpperCase() + dark.slice(1)}
+                  <span
+                    class="flavor-swatch"
+                    style:background={flavorSwatch(option)}
+                  ></span>
+                  <span class="flavor-label">{flavorLabel(option)}</span>
                 </button>
               {/each}
             </div>
-          {/if}
-          <p class="settings-title">{t("settings.accent")}</p>
-          <div
-            class="settings-accents"
-            role="radiogroup"
-            tabindex="0"
-            aria-label={t("settings.accentColor")}
-            onkeydown={(e) =>
-              onRadioGroupKeydown(e, ACCENTS, draft.accent, (v) =>
-                patch({ accent: v as AccentChoice }),
-              )}
-          >
-            {#each ACCENTS as accent (accent)}
-              <button
-                type="button"
-                class="accent-dot"
-                class:selected={draft.accent === accent}
-                style={`background: var(--${accent});`}
-                role="radio"
-                aria-checked={draft.accent === accent}
-                tabindex={draft.accent === accent ? 0 : -1}
-                aria-label={accent}
-                title={accent}
-                onclick={() => patch({ accent })}
-              ></button>
-            {/each}
-          </div>
-          <p class="settings-title">{t("settings.layout")}</p>
-          <div
-            class="layout-cards"
-            role="radiogroup"
-            tabindex="0"
-            aria-label={t("settings.layoutGroup")}
-            onkeydown={(e) =>
-              onRadioGroupKeydown(e, CHROME_OPTIONS, draft.chrome, (v) =>
-                patch({ chrome: v as ChromeChoice }),
-              )}
-          >
-            {#each CHROME_OPTIONS as option (option)}
-              <button
-                type="button"
-                class="layout-card"
-                class:selected={draft.chrome === option}
-                role="radio"
-                aria-checked={draft.chrome === option}
-                tabindex={draft.chrome === option ? 0 : -1}
-                onclick={() => patch({ chrome: option })}
+            {#if draft.flavor === "system"}
+              <p class="settings-title">{t("settings.darkGroup")}</p>
+              <div
+                class="settings-flavors trio"
+                role="radiogroup"
+                tabindex="0"
+                aria-label={t("settings.darkFlavor")}
+                onkeydown={(e) =>
+                  onRadioGroupKeydown(e, DARK_FLAVORS, draft.systemDark, (v) =>
+                    patch({ systemDark: v as DarkFlavorChoice }),
+                  )}
               >
-                <span
-                  class="layout-mini"
-                  class:flush={option === "flush"}
-                  class:float={option === "floating"}
-                ></span>
-                <strong>
-                  {option === "flush"
-                    ? t("settings.layoutFlush")
-                    : t("settings.layoutFloating")}
-                </strong>
-                <small>
-                  {option === "flush"
-                    ? t("settings.layoutFlushHint")
-                    : t("settings.layoutFloatingHint")}
-                </small>
-              </button>
-            {/each}
-          </div>
-        {:else if tab === "lang"}
-          <p class="settings-hint">{t("settings.languageHint")}</p>
-          <div class="lang-page">
-            <input
-              class="lang-search"
-              type="search"
-              bind:value={langQuery}
-              placeholder={t("settings.langSearch")}
-              autocomplete="off"
-              aria-label={t("settings.langSearch")}
-            />
-            <ul
-              class="lang-list"
-              role="listbox"
-              aria-label={t("settings.languageGroup")}
-            >
-              {#each filteredLocales as id (id)}
-                <li>
+                {#each DARK_FLAVORS as dark (dark)}
                   <button
                     type="button"
-                    class="lang-option"
-                    class:on={draft.locale === id}
-                    role="option"
-                    aria-selected={draft.locale === id}
-                    onclick={() => patch({ locale: id })}
+                    class="settings-flavor"
+                    class:selected={draft.systemDark === dark}
+                    role="radio"
+                    aria-checked={draft.systemDark === dark}
+                    tabindex={draft.systemDark === dark ? 0 : -1}
+                    onclick={() => patch({ systemDark: dark })}
                   >
-                    {LOCALE_LABELS[id]}
+                    {dark[0].toUpperCase() + dark.slice(1)}
                   </button>
-                </li>
-              {:else}
-                <li class="lang-empty">{t("settings.langEmpty")}</li>
+                {/each}
+              </div>
+            {/if}
+            <p class="settings-title">{t("settings.accent")}</p>
+            <div
+              class="settings-accents"
+              role="radiogroup"
+              tabindex="0"
+              aria-label={t("settings.accentColor")}
+              onkeydown={(e) =>
+                onRadioGroupKeydown(e, ACCENTS, draft.accent, (v) =>
+                  patch({ accent: v as AccentChoice }),
+                )}
+            >
+              {#each ACCENTS as accent (accent)}
+                <button
+                  type="button"
+                  class="accent-dot"
+                  class:selected={draft.accent === accent}
+                  style={`background: var(--${accent});`}
+                  role="radio"
+                  aria-checked={draft.accent === accent}
+                  tabindex={draft.accent === accent ? 0 : -1}
+                  aria-label={accent}
+                  title={accent}
+                  onclick={() => patch({ accent })}
+                ></button>
               {/each}
-            </ul>
+            </div>
+            <p class="settings-title">{t("settings.layout")}</p>
+            <div
+              class="layout-cards"
+              role="radiogroup"
+              tabindex="0"
+              aria-label={t("settings.layoutGroup")}
+              onkeydown={(e) =>
+                onRadioGroupKeydown(e, CHROME_OPTIONS, draft.chrome, (v) =>
+                  patch({ chrome: v as ChromeChoice }),
+                )}
+            >
+              {#each CHROME_OPTIONS as option (option)}
+                <button
+                  type="button"
+                  class="layout-card"
+                  class:selected={draft.chrome === option}
+                  role="radio"
+                  aria-checked={draft.chrome === option}
+                  tabindex={draft.chrome === option ? 0 : -1}
+                  onclick={() => patch({ chrome: option })}
+                >
+                  <span
+                    class="layout-mini"
+                    class:flush={option === "flush"}
+                    class:float={option === "floating"}
+                  ></span>
+                  <strong>
+                    {option === "flush"
+                      ? t("settings.layoutFlush")
+                      : t("settings.layoutFloating")}
+                  </strong>
+                  <small>
+                    {option === "flush"
+                      ? t("settings.layoutFlushHint")
+                      : t("settings.layoutFloatingHint")}
+                  </small>
+                </button>
+              {/each}
+            </div>
+          </div>
+        {:else if tab === "lang"}
+          <div
+            class="settings-panel"
+            role="tabpanel"
+            id="settings-panel-lang"
+            aria-labelledby="settings-tab-lang"
+          >
+            <p class="settings-hint">{t("settings.languageHint")}</p>
+            <div class="lang-page">
+              <input
+                class="lang-search"
+                type="search"
+                bind:value={langQuery}
+                placeholder={t("settings.langSearch")}
+                autocomplete="off"
+                aria-label={t("settings.langSearch")}
+              />
+              <ul
+                class="lang-list"
+                role="listbox"
+                aria-label={t("settings.languageGroup")}
+              >
+                {#each filteredLocales as id (id)}
+                  <li>
+                    <button
+                      type="button"
+                      class="lang-option"
+                      class:on={draft.locale === id}
+                      role="option"
+                      aria-selected={draft.locale === id}
+                      onclick={() => patch({ locale: id })}
+                    >
+                      {LOCALE_LABELS[id]}
+                    </button>
+                  </li>
+                {:else}
+                  <li class="lang-empty">{t("settings.langEmpty")}</li>
+                {/each}
+              </ul>
+            </div>
           </div>
         {:else}
-          <div class="about">
-            <h2 class="about-name">{t("settings.productName")}</h2>
-            <p class="about-detail">
-              v{__BUILD__.version} · {__BUILD__.commit}
-            </p>
-            {#if __BUILD__.channel === "dev"}
-              <p class="about-channel" role="status">
-                {t("settings.buildDev")}
+          <div
+            class="settings-panel"
+            role="tabpanel"
+            id="settings-panel-about"
+            aria-labelledby="settings-tab-about"
+          >
+            <div class="about">
+              <h2 class="about-name">{t("settings.productName")}</h2>
+              <p class="about-detail">
+                v{__BUILD__.version} · {__BUILD__.commit}
               </p>
-            {:else if __BUILD__.channel === "unreleased"}
-              <p class="about-channel" role="status">
-                {t("settings.buildUnreleased")}
-              </p>
-            {/if}
-            {#if availableUpdate}
-              <p class="about-update" role="status">
-                {t("settings.updateAvailable", {
-                  version: availableUpdate.version,
-                })}
-              </p>
-            {/if}
-            <p class="about-disclaimer">{t("settings.disclaimer")}</p>
-            <div class="about-actions">
-              <a
-                class="about-link"
-                href="https://github.com/thetommylong/portals-improved/blob/main/LICENSE"
-                target="_blank"
-                rel="noreferrer"
-              >
-                AGPL-3.0-only
-              </a>
-              {#if onReplayIntro}
-                <button type="button" class="about-btn" onclick={onReplayIntro}>
-                  {t("settings.replayIntro")}
-                </button>
+              {#if __BUILD__.channel === "dev"}
+                <p class="about-channel" role="status">
+                  {t("settings.buildDev")}
+                </p>
+              {:else if __BUILD__.channel === "unreleased"}
+                <p class="about-channel" role="status">
+                  {t("settings.buildUnreleased")}
+                </p>
               {/if}
               {#if availableUpdate}
+                <p class="about-update" role="status">
+                  {t("settings.updateAvailable", {
+                    version: availableUpdate.version,
+                  })}
+                </p>
+              {/if}
+              <p class="about-disclaimer">{t("settings.disclaimer")}</p>
+              <div class="about-actions">
                 <a
-                  class="about-btn"
-                  href={availableUpdate.url}
+                  class="about-link"
+                  href="https://github.com/thetommylong/portals-improved/blob/main/LICENSE"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {t("settings.updateNow")}
+                  AGPL-3.0-only
                 </a>
-              {/if}
-              <a
-                class="about-link"
-                href={RELEASES_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t("settings.whatsNew")}
-              </a>
+                {#if onReplayIntro}
+                  <button
+                    type="button"
+                    class="about-btn"
+                    onclick={onReplayIntro}
+                  >
+                    {t("settings.replayIntro")}
+                  </button>
+                {/if}
+                {#if availableUpdate}
+                  <a
+                    class="about-btn"
+                    href={availableUpdate.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t("settings.updateNow")}
+                  </a>
+                {/if}
+                <a
+                  class="about-link"
+                  href={RELEASES_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t("settings.whatsNew")}
+                </a>
+              </div>
             </div>
           </div>
         {/if}
