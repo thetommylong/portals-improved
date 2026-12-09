@@ -7,7 +7,6 @@
   import { notify, notifyAction, pageDocument } from "../notifications";
   import { startNotificationPoller } from "../notificationPoller";
   import { t } from "../i18n.svelte";
-  import { burstConfetti } from "./confetti";
   import {
     needsFirstRun,
     needsUpdateToast,
@@ -244,14 +243,6 @@
         onAction: () => {
           window.open(RELEASES_URL, "_blank", "noopener,noreferrer");
         },
-      });
-      requestAnimationFrame(() => {
-        const el = pageDocument().querySelector(".fsp-toast-sticky");
-        const r = el?.getBoundingClientRect();
-        burstConfetti(
-          r ? r.left + r.width / 2 : innerWidth * 0.82,
-          r ? r.top + r.height / 3 : 80,
-        );
       });
       setLastSeenVersion();
     }
