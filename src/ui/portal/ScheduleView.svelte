@@ -108,10 +108,20 @@
   });
 
   $effect(() => {
-    const timer = setInterval(() => {
+    // Minute boundary is enough for the now-line; 1s re-rendered the whole grid.
+    let intervalId = 0;
+    const tick = () => {
       nowMinutes = minutesNow();
-    }, 1_000);
-    return () => clearInterval(timer);
+    };
+    const msToNextMinute = 60_000 - (Date.now() % 60_000) + 50;
+    const timeoutId = window.setTimeout(() => {
+      tick();
+      intervalId = window.setInterval(tick, 60_000);
+    }, msToNextMinute);
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+    };
   });
 
   let selectedEntry = $state<ScheduleEntry | null>(null);
@@ -657,6 +667,13 @@
     z-index: 3;
     pointer-events: none;
     transition: top 1s linear;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .now-line-row,
+    .now-line {
+      transition: none;
+    }
   }
 
   .now-line-seg {
