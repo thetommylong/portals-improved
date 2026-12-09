@@ -319,6 +319,18 @@
   flex-shrink: 0;
 }
 
+@media (max-width: 768px) {
+  #fsp-qol-root .marks-toolbar {
+    flex-wrap: wrap;
+  }
+
+  #fsp-qol-root .marks-select {
+    flex: 1 1 12rem;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
 #fsp-qol-root .marks-label {
   font-family: "Google Sans Flex", system-ui, sans-serif;
   font-size: 13px;
@@ -525,7 +537,7 @@
 }
 
 #fsp-qol-root .mark-milestones {
-  border-left: 2px solid var(--accent);
+  border-left: 1px solid var(--accent);
   padding-left: 10px;
 }
 
@@ -584,14 +596,20 @@
 }
 
 /* ---------- reduced motion ---------- */
+/* DESIGN: drive motion via --motion-* tokens; do not zero every transition
+   (that wipes hover/focus color cues). Kill animations; shorten tokens. */
 
 @media (prefers-reduced-motion: reduce) {
+  #fsp-qol-root {
+    --motion-fast: 0.01ms;
+    --motion-med: 0.01ms;
+  }
+
   #fsp-qol-root *,
   #fsp-qol-root *::before,
   #fsp-qol-root *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }

@@ -374,7 +374,13 @@
 
   @media (max-width: 768px) {
     .marks-toolbar-actions {
+      flex: 1 1 100%;
       margin-left: 0;
+      justify-content: stretch;
+    }
+
+    .btn-marks {
+      flex: 1 1 auto;
     }
   }
 </style>
