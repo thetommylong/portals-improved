@@ -348,6 +348,7 @@
         class:has-badge={unreadCount > 0}
         class:spinning={spinPhase === "spin"}
         bind:this={overflowBtn}
+        data-onboarding={showChat ? "chat" : undefined}
         aria-label={t("aria.moreActions")}
         aria-expanded={overflowOpen}
         aria-haspopup="menu"
