@@ -22,6 +22,7 @@
   } from "../../shellChrome.svelte";
   import { RELEASES_URL } from "../../onboarding";
   import type { RemoteUpdate } from "../../updateCheck";
+  import { notify } from "../../notifications";
   import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
   import { backdropFade, scalePop } from "./popTransition";
 
@@ -48,9 +49,11 @@
   };
 
   let settingsPop: HTMLDivElement | undefined = $state();
+  let closeConfirmEl: HTMLDivElement | undefined = $state();
   let tab = $state<SettingsTab>("look");
   let langQuery = $state("");
   let denyFlash = $state(false);
+  let closeConfirm = $state(false);
   let baseline = $state<Draft>(capture());
   let draft = $state<Draft>(capture());
 
@@ -161,10 +164,16 @@
   function tryClose() {
     if (!open) return;
     if (dirty) {
-      deny();
+      closeConfirm = true;
       return;
     }
+    closeConfirm = false;
     open = false;
+  }
+
+  function cancelCloseConfirm() {
+    // Keep settings open and dirty.
+    closeConfirm = false;
   }
 
   function selectTab(next: SettingsTab) {
@@ -203,16 +212,28 @@
 
   function save() {
     baseline = { ...draft };
+    notify(t("toast.appearanceSaved"), "success");
+    if (closeConfirm) {
+      closeConfirm = false;
+      open = false;
+    }
   }
 
   function discard() {
     draft = { ...baseline };
     applyDraft(baseline);
     denyFlash = false;
+    if (closeConfirm) {
+      closeConfirm = false;
+      open = false;
+    }
   }
 
   $effect(() => {
-    if (!open) return;
+    if (!open) {
+      closeConfirm = false;
+      return;
+    }
     // Snapshot only when the dialog opens — do not re-track theme stores.
     untrack(() => {
       const snap = capture();
@@ -222,6 +243,7 @@
     tab = "look";
     langQuery = "";
     denyFlash = false;
+    closeConfirm = false;
   });
 
   $effect(() => {
@@ -234,9 +256,9 @@
       if (!(e.target instanceof Node)) return;
       const pop = settingsPop;
       if (pop && pop.contains(e.target)) return;
+      if (closeConfirmEl?.contains(e.target)) return;
       // Capture + stop so behind controls (and a11y .click()) never run when
-      // dirty deny keeps the popover open. Trigger is included so the gear
-      // honors tryClose instead of force-toggling.
+      // dirty confirm / deny keeps the popover open. Gear honors tryClose.
       e.preventDefault();
       e.stopPropagation();
       tryClose();
@@ -590,6 +612,49 @@
         </div>
       {/if}
     </div>
+
+    {#if closeConfirm}
+      <div
+        class="close-confirm-layer"
+        bind:this={closeConfirmEl}
+        role="presentation"
+        onclick={(e) => {
+          if (e.target === e.currentTarget) cancelCloseConfirm();
+        }}
+        transition:fade={backdropFade()}
+      >
+        <div
+          class="close-confirm-pop"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="settings-close-title"
+          aria-describedby="settings-close-body"
+          tabindex="-1"
+        >
+          <h2 id="settings-close-title" class="close-confirm-title">
+            {t("settings.closeConfirmTitle")}
+          </h2>
+          <p id="settings-close-body" class="close-confirm-body">
+            {t("settings.closeConfirmBody")}
+          </p>
+          <div class="close-confirm-actions">
+            <button type="button" class="btn-discard" onclick={discard}>
+              {t("settings.dontSave")}
+            </button>
+            <button
+              type="button"
+              class="btn-cancel"
+              onclick={cancelCloseConfirm}
+            >
+              {t("settings.cancel")}
+            </button>
+            <button type="button" class="btn-save" onclick={save}>
+              {t("settings.save")}
+            </button>
+          </div>
+        </div>
+      </div>
+    {/if}
   </div>
 {/if}
 
@@ -1136,9 +1201,69 @@
   }
 
   .btn-discard:focus-visible,
-  .btn-save:focus-visible {
+  .btn-save:focus-visible,
+  .btn-cancel:focus-visible {
     outline: 2px solid var(--accent-strong);
     outline-offset: 1px;
+  }
+
+  .close-confirm-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: color-mix(in srgb, var(--mantle) 55%, transparent);
+  }
+
+  .close-confirm-pop {
+    width: min(320px, 100%);
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--base);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+  }
+
+  .close-confirm-title {
+    margin: 0 0 8px;
+    font-family: "Google Sans Flex", system-ui, sans-serif;
+    font-size: var(--font-title);
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .close-confirm-body {
+    margin: 0 0 14px;
+    font-family: "Google Sans Flex", system-ui, sans-serif;
+    font-size: var(--font-label);
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+
+  .close-confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .close-confirm-actions .btn-discard {
+    margin-right: auto;
+  }
+
+  .btn-cancel {
+    height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-base);
+    color: var(--text);
+    font-family: "Google Sans Flex", system-ui, sans-serif;
+    font-size: var(--font-label);
+    font-weight: 600;
+    cursor: pointer;
   }
 
   @media (max-width: 768px) {
