@@ -20,9 +20,11 @@
     shellChrome,
     type ChromeChoice,
   } from "../../shellChrome.svelte";
+  import { headerPins, type HeaderActionId } from "../../headerPins.svelte";
   import { RELEASES_URL } from "../../onboarding";
   import type { RemoteUpdate } from "../../updateCheck";
   import { notify } from "../../notifications";
+  import Icon from "../Icon.svelte";
   import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
   import { backdropFade, scalePop } from "./popTransition";
 
@@ -47,6 +49,19 @@
     chrome: ChromeChoice;
     locale: Locale;
   };
+
+  function headerActionLabel(id: HeaderActionId): string {
+    switch (id) {
+      case "chat":
+        return t("header.actionAssistant");
+      case "settings":
+        return t("header.actionAppearance");
+      case "refresh":
+        return t("header.actionRefresh");
+      case "notifications":
+        return t("header.actionNotifications");
+    }
+  }
 
   let settingsPop: HTMLDivElement | undefined = $state();
   let closeConfirmEl: HTMLDivElement | undefined = $state();
@@ -488,6 +503,38 @@
                 </button>
               {/each}
             </div>
+            <p class="settings-title">{t("settings.headerActions")}</p>
+            <p class="settings-hint">{t("settings.headerActionsHint")}</p>
+            <ul
+              class="header-pin-list"
+              role="list"
+              aria-label={t("settings.headerActionsGroup")}
+            >
+              {#each headerPins.order as id, index (id)}
+                <li class="header-pin-row">
+                  <Icon name={id} size={18} />
+                  <span class="header-pin-label">{headerActionLabel(id)}</span>
+                  <button
+                    type="button"
+                    class="header-pin-move"
+                    aria-label={t("settings.headerMoveUp")}
+                    disabled={index === 0}
+                    onclick={() => headerPins.move(id, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    class="header-pin-move"
+                    aria-label={t("settings.headerMoveDown")}
+                    disabled={index === headerPins.order.length - 1}
+                    onclick={() => headerPins.move(id, 1)}
+                  >
+                    ↓
+                  </button>
+                </li>
+              {/each}
+            </ul>
           </div>
         {:else if tab === "lang"}
           <div
@@ -935,6 +982,57 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin-bottom: 0;
+  }
+
+  .header-pin-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+
+  .header-pin-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--hit-step);
+    padding: 4px 6px;
+    border-radius: 8px;
+    background: var(--surface-base);
+    color: var(--text);
+  }
+
+  .header-pin-label {
+    font-size: var(--font-body);
+    font-weight: 500;
+  }
+
+  .header-pin-move {
+    min-width: var(--hit-icon);
+    min-height: var(--hit-icon);
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    font: inherit;
+    line-height: 1;
+  }
+
+  .header-pin-move:hover:not(:disabled) {
+    background: var(--surface1);
+  }
+
+  .header-pin-move:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .header-pin-move:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 1px;
   }
 
   .layout-card {

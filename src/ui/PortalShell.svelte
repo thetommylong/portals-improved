@@ -187,8 +187,7 @@
   function openSettings() {
     if (settingsOpen) return;
     lastTrigger =
-      (narrow ? overflowBtn : settingsBtn) ??
-      (document.activeElement as HTMLElement);
+      settingsBtn ?? overflowBtn ?? (document.activeElement as HTMLElement);
     if (narrow) sidebarOpen = false;
     settingsOpen = true;
   }
@@ -451,7 +450,6 @@
     {contentRefreshing}
     showChat={runtime.adapter.features.session}
     showNotifications={runtime.adapter.features.notifications}
-    {narrow}
     bind:settingsBtn
     bind:overflowBtn
     onToggleSidebar={toggleSidebar}

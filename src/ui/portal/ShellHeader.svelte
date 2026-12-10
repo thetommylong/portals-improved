@@ -4,6 +4,11 @@
 
   import type { Snippet } from "svelte";
   import { scale } from "svelte/transition";
+  import {
+    fitHeaderActions,
+    headerPins,
+    type HeaderActionId,
+  } from "../../headerPins.svelte";
   import { t } from "../../i18n.svelte";
   import Icon from "../Icon.svelte";
   import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
@@ -21,7 +26,6 @@
     contentRefreshing,
     showChat,
     showNotifications,
-    narrow,
     settingsBtn = $bindable<HTMLButtonElement | undefined>(),
     overflowBtn = $bindable<HTMLButtonElement | undefined>(),
     settingsPanel,
@@ -46,7 +50,6 @@
     contentRefreshing: boolean;
     showChat: boolean;
     showNotifications: boolean;
-    narrow: boolean;
     settingsBtn?: HTMLButtonElement;
     overflowBtn?: HTMLButtonElement;
     settingsPanel?: Snippet;
@@ -67,6 +70,25 @@
   let refreshBtn: HTMLButtonElement | undefined = $state();
   let datePickerOpen = $state(false);
   let datePickerBtn = $state<HTMLButtonElement>();
+  let headerEl: HTMLElement | undefined = $state();
+  let headerLeftEl: HTMLElement | undefined = $state();
+  let fitPinned = $state<HeaderActionId[]>([]);
+  let fitOverflow = $state<HeaderActionId[]>([]);
+
+  const available = $derived(
+    headerPins.order.filter((id) => {
+      if (id === "chat") return showChat;
+      if (id === "notifications") return showNotifications;
+      return true;
+    }),
+  );
+  const settingsPinned = $derived(fitPinned.includes("settings"));
+  const chatPinned = $derived(fitPinned.includes("chat"));
+  const refreshOverflowed = $derived(fitOverflow.includes("refresh"));
+  const notifOverflowed = $derived(fitOverflow.includes("notifications"));
+  const settingsOverflowed = $derived(fitOverflow.includes("settings"));
+  const chatOverflowed = $derived(fitOverflow.includes("chat"));
+  const showOverflow = $derived(fitOverflow.length > 0);
 
   function closeDatePicker() {
     datePickerOpen = false;
@@ -115,13 +137,35 @@
   });
 
   $effect(() => {
-    if (!narrow) closeOverflow();
+    if (!showOverflow) closeOverflow();
   });
 
   $effect(() => {
     if (activeNav !== "home" || settingsOpen || overflowOpen) {
       datePickerOpen = false;
     }
+  });
+
+  $effect(() => {
+    const order = available;
+    const header = headerEl;
+    const left = headerLeftEl;
+    if (!header || !left) return;
+    const measure = () => {
+      const cs = getComputedStyle(header);
+      const hit = Number.parseFloat(cs.getPropertyValue("--hit-icon")) || 40;
+      const gap = 10;
+      const slot = hit + gap;
+      const budget = Math.max(0, header.clientWidth - left.offsetWidth - gap);
+      const next = fitHeaderActions(order, budget, slot);
+      fitPinned = next.pinned;
+      fitOverflow = next.overflow;
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(header);
+    ro.observe(left);
+    return () => ro.disconnect();
   });
 
   /**
@@ -159,11 +203,8 @@
 
   function spinningIconHosts(): HTMLElement[] {
     const hosts: HTMLElement[] = [];
-    if (narrow) {
-      if (overflowBtn) hosts.push(overflowBtn);
-    } else if (refreshBtn) {
-      hosts.push(refreshBtn);
-    }
+    if (refreshBtn) hosts.push(refreshBtn);
+    else if (refreshOverflowed && overflowBtn) hosts.push(overflowBtn);
     const menuRefresh = overflowPop?.querySelector<HTMLElement>(
       ".overflow-item.spinning",
     );
@@ -245,8 +286,8 @@
   });
 </script>
 
-<header class="header">
-  <div class="header-left">
+<header class="header" bind:this={headerEl}>
+  <div class="header-left" bind:this={headerLeftEl}>
     <button
       class="icon-btn"
       aria-label={t("aria.toggleMenu")}
@@ -287,154 +328,173 @@
     </div>
   </div>
   <div class="header-right" data-onboarding="header">
-    {#if showChat}
-      <button
-        class="icon-btn header-action"
-        class:active={chatOpen}
-        data-onboarding="chat"
-        aria-label={t("aria.toggleAssistant")}
-        aria-expanded={chatOpen}
-        onclick={onToggleChat}
-      >
-        <Icon name="chat" size={22} />
-      </button>
-    {/if}
-    <div class="settings-wrap">
-      <button
-        class="icon-btn header-action"
-        class:active={settingsOpen}
-        bind:this={settingsBtn}
-        aria-label={t("aria.appearance")}
-        aria-expanded={settingsOpen}
-        onclick={onToggleSettings}
-      >
-        <Icon name="settings" size={22} />
-      </button>
-      {@render settingsPanel?.()}
-    </div>
-    <button
-      class="icon-btn header-action"
-      class:spinning={spinPhase === "spin"}
-      bind:this={refreshBtn}
-      aria-label={t("aria.refresh")}
-      aria-busy={contentRefreshing}
-      onclick={onRefresh}
-    >
-      <Icon name="refresh" size={22} />
-    </button>
-    {#if showNotifications}
-      <button
-        class="icon-btn header-action"
-        class:has-badge={unreadCount > 0}
-        aria-label={unreadCount > 0
-          ? t("aria.notificationsUnread", { n: unreadCount })
-          : t("aria.notificationsNone")}
-        onclick={onNotifications}
-      >
-        <Icon
-          name={unreadCount > 0 ? "notifications_active" : "notifications"}
-          size={22}
-        />
-        {#if unreadCount > 0}
-          <span class="badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
-        {/if}
-      </button>
-    {/if}
-
-    <div class="overflow-wrap">
-      <button
-        class="icon-btn"
-        class:active={overflowOpen || chatOpen || settingsOpen}
-        class:has-badge={unreadCount > 0}
-        class:spinning={spinPhase === "spin"}
-        bind:this={overflowBtn}
-        data-onboarding={showChat ? "chat" : undefined}
-        aria-label={t("aria.moreActions")}
-        aria-expanded={overflowOpen}
-        aria-haspopup="menu"
-        onclick={toggleOverflow}
-      >
-        <Icon name="more_vert" size={22} />
-        {#if unreadCount > 0}
-          <span class="badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
-        {/if}
-      </button>
-      {#if overflowOpen}
-        <div
-          class="overflow-pop"
-          bind:this={overflowPop}
-          role="menu"
-          aria-label={t("aria.moreActions")}
-          tabindex="-1"
-          transition:scale={scalePop(0.9)}
+    {#each fitPinned as id (id)}
+      {#if id === "chat"}
+        <button
+          class="icon-btn"
+          class:active={chatOpen}
+          data-onboarding="chat"
+          aria-label={t("aria.toggleAssistant")}
+          aria-expanded={chatOpen}
+          onclick={onToggleChat}
         >
-          {#if showChat}
-            <button
-              class="overflow-item"
-              class:active={chatOpen}
-              role="menuitem"
-              data-onboarding="chat"
-              onclick={() => {
-                closeOverflow();
-                onToggleChat();
-              }}
-            >
-              <Icon name="chat" size={20} />
-              <span>{t("header.actionAssistant")}</span>
-            </button>
-          {/if}
+          <Icon name="chat" size={22} />
+        </button>
+      {:else if id === "settings"}
+        <div class="settings-wrap">
           <button
-            class="overflow-item"
+            class="icon-btn"
             class:active={settingsOpen}
-            role="menuitem"
-            onclick={() => {
-              closeOverflow();
-              onOpenSettings();
-            }}
+            bind:this={settingsBtn}
+            aria-label={t("aria.appearance")}
+            aria-expanded={settingsOpen}
+            onclick={onToggleSettings}
           >
-            <Icon name="settings" size={20} />
-            <span>{t("header.actionAppearance")}</span>
+            <Icon name="settings" size={22} />
           </button>
-          <button
-            class="overflow-item"
-            class:spinning={spinPhase === "spin"}
-            role="menuitem"
-            aria-busy={contentRefreshing}
-            onclick={() => {
-              closeOverflow();
-              onRefresh();
-            }}
-          >
-            <Icon name="refresh" size={20} />
-            <span>{t("header.actionRefresh")}</span>
-          </button>
-          {#if showNotifications}
-            <button
-              class="overflow-item"
-              class:has-badge={unreadCount > 0}
-              role="menuitem"
-              onclick={() => {
-                closeOverflow();
-                onNotifications();
-              }}
-            >
-              <Icon
-                name={unreadCount > 0
-                  ? "notifications_active"
-                  : "notifications"}
-                size={20}
-              />
-              <span>{t("header.actionNotifications")}</span>
-              {#if unreadCount > 0}
-                <span class="overflow-count"
-                  >{unreadCount > 99 ? "99+" : unreadCount}</span
-                >
-              {/if}
-            </button>
-          {/if}
+          {@render settingsPanel?.()}
         </div>
+      {:else if id === "refresh"}
+        <button
+          class="icon-btn"
+          class:spinning={spinPhase === "spin"}
+          bind:this={refreshBtn}
+          aria-label={t("aria.refresh")}
+          aria-busy={contentRefreshing}
+          onclick={onRefresh}
+        >
+          <Icon name="refresh" size={22} />
+        </button>
+      {:else if id === "notifications"}
+        <button
+          class="icon-btn"
+          class:has-badge={unreadCount > 0}
+          aria-label={unreadCount > 0
+            ? t("aria.notificationsUnread", { n: unreadCount })
+            : t("aria.notificationsNone")}
+          onclick={onNotifications}
+        >
+          <Icon
+            name={unreadCount > 0 ? "notifications_active" : "notifications"}
+            size={22}
+          />
+          {#if unreadCount > 0}
+            <span class="badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
+          {/if}
+        </button>
       {/if}
-    </div>
+    {/each}
+
+    {#if showOverflow}
+      <div class="overflow-wrap">
+        <button
+          class="icon-btn"
+          class:active={overflowOpen ||
+            (chatOverflowed && chatOpen) ||
+            (settingsOverflowed && settingsOpen)}
+          class:has-badge={notifOverflowed && unreadCount > 0}
+          class:spinning={refreshOverflowed && spinPhase === "spin"}
+          bind:this={overflowBtn}
+          data-onboarding={!chatPinned && showChat ? "chat" : undefined}
+          aria-label={t("aria.moreActions")}
+          aria-expanded={overflowOpen}
+          aria-haspopup="menu"
+          onclick={toggleOverflow}
+        >
+          <Icon name="more_vert" size={22} />
+          {#if notifOverflowed && unreadCount > 0}
+            <span class="badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
+          {/if}
+        </button>
+        {#if overflowOpen}
+          <div
+            class="overflow-pop"
+            bind:this={overflowPop}
+            role="menu"
+            aria-label={t("aria.moreActions")}
+            tabindex="-1"
+            transition:scale={scalePop(0.9)}
+          >
+            {#each fitOverflow as id (id)}
+              {#if id === "chat"}
+                <button
+                  class="overflow-item"
+                  class:active={chatOpen}
+                  role="menuitem"
+                  data-onboarding="chat"
+                  onclick={() => {
+                    closeOverflow();
+                    onToggleChat();
+                  }}
+                >
+                  <Icon name="chat" size={20} />
+                  <span>{t("header.actionAssistant")}</span>
+                </button>
+              {:else if id === "settings"}
+                <button
+                  class="overflow-item"
+                  class:active={settingsOpen}
+                  role="menuitem"
+                  onclick={() => {
+                    closeOverflow();
+                    onOpenSettings();
+                  }}
+                >
+                  <Icon name="settings" size={20} />
+                  <span>{t("header.actionAppearance")}</span>
+                </button>
+              {:else if id === "refresh"}
+                <button
+                  class="overflow-item"
+                  class:spinning={spinPhase === "spin"}
+                  role="menuitem"
+                  aria-busy={contentRefreshing}
+                  onclick={() => {
+                    closeOverflow();
+                    onRefresh();
+                  }}
+                >
+                  <Icon name="refresh" size={20} />
+                  <span>{t("header.actionRefresh")}</span>
+                </button>
+              {:else if id === "notifications"}
+                <button
+                  class="overflow-item"
+                  class:has-badge={unreadCount > 0}
+                  role="menuitem"
+                  onclick={() => {
+                    closeOverflow();
+                    onNotifications();
+                  }}
+                >
+                  <Icon
+                    name={unreadCount > 0
+                      ? "notifications_active"
+                      : "notifications"}
+                    size={20}
+                  />
+                  <span>{t("header.actionNotifications")}</span>
+                  {#if unreadCount > 0}
+                    <span class="overflow-count"
+                      >{unreadCount > 99 ? "99+" : unreadCount}</span
+                    >
+                  {/if}
+                </button>
+              {/if}
+            {/each}
+          </div>
+        {/if}
+        {#if !settingsPinned}
+          <div class="settings-wrap settings-wrap-anchor">
+            {@render settingsPanel?.()}
+          </div>
+        {/if}
+      </div>
+    {:else if !settingsPinned}
+      <div class="settings-wrap settings-wrap-anchor">
+        {@render settingsPanel?.()}
+      </div>
+    {/if}
   </div>
 </header>
 
@@ -594,8 +654,20 @@
     position: relative;
   }
 
+  .settings-wrap-anchor {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .settings-wrap-anchor :global(.settings-layer) {
+    pointer-events: auto;
+  }
+
   .overflow-wrap {
-    display: none;
     position: relative;
   }
 
@@ -665,14 +737,6 @@
   @media (max-width: 768px) {
     .header {
       padding: 10px 16px;
-    }
-
-    .header-action {
-      display: none;
-    }
-
-    .overflow-wrap {
-      display: block;
     }
 
     .header-nav {
