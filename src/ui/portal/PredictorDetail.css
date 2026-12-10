@@ -22,7 +22,7 @@
   background: color-mix(in srgb, var(--surface0) 70%, transparent);
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--font-label);
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
@@ -40,7 +40,7 @@
 
 .detail-title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-body);
   font-weight: 600;
   color: var(--text);
   min-width: 0;
@@ -63,7 +63,7 @@
 .detail-table th {
   padding: 8px 14px;
   text-align: left;
-  font-size: 11px;
+  font-size: var(--font-meta);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -74,7 +74,7 @@
 
 .detail-table td {
   padding: 6px 14px;
-  font-size: 13px;
+  font-size: var(--font-body);
   color: var(--text);
   border-top: 1px solid color-mix(in srgb, var(--text) 6%, transparent);
 }
@@ -102,7 +102,7 @@
   background: var(--base);
   color: var(--text);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-body);
 }
 
 .detail-input:disabled {
@@ -132,7 +132,7 @@
 }
 
 .detail-result-label {
-  font-size: 12px;
+  font-size: var(--font-label);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -141,7 +141,7 @@
 
 .detail-result-value {
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 28px;
+  font-size: var(--font-result);
   font-weight: 700;
   line-height: 1.15;
   color: var(--text);

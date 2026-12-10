@@ -127,7 +127,7 @@
   .ob-title {
     margin: 0 0 8px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 18px;
+    font-size: var(--font-title);
     font-weight: 700;
     line-height: 1.25;
     color: var(--text);
@@ -136,7 +136,7 @@
   .ob-pitch {
     margin: 0 0 12px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     line-height: 1.45;
     color: var(--text-secondary);
   }
@@ -145,7 +145,7 @@
     margin: 0 0 12px;
     padding: 0 0 0 1.2em;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     line-height: 1.45;
     color: var(--text-secondary);
   }
@@ -162,7 +162,7 @@
   .ob-disclaimer {
     margin: 0 0 16px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     line-height: 1.4;
     color: var(--text-secondary);
   }
@@ -175,7 +175,7 @@
 
   .ob-btn {
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 600;
     min-height: var(--hit-control, 32px);
     padding: 8px 14px;

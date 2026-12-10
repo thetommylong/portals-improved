@@ -63,18 +63,18 @@
     align-items: center;
     gap: 6px;
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--font-body);
     color: var(--text);
     margin-bottom: 6px;
   }
 
   .confirm-header span:first-child {
-    font-size: 16px;
+    font-size: var(--font-title);
     color: var(--warning-ink);
   }
 
   .confirm-desc {
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--text-secondary);
     margin: 0 0 8px;
   }
@@ -84,7 +84,7 @@
     border-radius: 8px;
     padding: 8px 10px;
     margin-bottom: 10px;
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-family: monospace;
   }
 
@@ -117,7 +117,7 @@
     border: none;
     border-radius: 8px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 600;
     cursor: pointer;
     transition:

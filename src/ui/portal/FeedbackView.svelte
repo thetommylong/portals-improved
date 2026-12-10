@@ -449,7 +449,7 @@
 
   .fb-q-title {
     margin: 0 0 6px;
-    font-size: 14px;
+    font-size: var(--font-body);
     font-weight: 600;
     color: var(--text);
   }
@@ -458,7 +458,7 @@
     display: inline-block;
     margin-right: 6px;
     padding: 4px 8px;
-    font-size: 12px;
+    font-size: var(--font-label);
     border: 1px solid var(--border-subtle);
     border-radius: 6px;
     cursor: pointer;
@@ -482,7 +482,7 @@
   .fb-comments .fb-label {
     display: block;
     margin-bottom: 4px;
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--text-secondary);
   }
 
@@ -490,7 +490,7 @@
     width: 100%;
     padding: 6px 8px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     border: 1px solid var(--border-subtle);
     border-radius: 8px;
     background: var(--surface-base);
@@ -517,7 +517,7 @@
     color: var(--base);
     border: none;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 500;
     cursor: pointer;
   }
@@ -534,7 +534,7 @@
     color: var(--text);
     border: 1px solid var(--border-subtle);
     border-radius: 8px;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 500;
     cursor: pointer;
   }

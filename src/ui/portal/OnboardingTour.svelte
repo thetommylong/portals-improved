@@ -280,7 +280,7 @@
   .tour-title {
     margin: 0;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 14px;
+    font-size: var(--font-body);
     font-weight: 700;
     color: var(--text);
   }
@@ -288,7 +288,7 @@
   .tour-progress {
     margin: 0;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-variant-numeric: tabular-nums;
     color: var(--text-secondary);
   }
@@ -296,7 +296,7 @@
   .tour-body {
     margin: 0 0 10px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     line-height: 1.45;
     color: var(--text);
   }
@@ -327,7 +327,7 @@
 
   .tour-btn {
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 600;
     min-height: var(--hit-control, 32px);
     padding: 6px 12px;

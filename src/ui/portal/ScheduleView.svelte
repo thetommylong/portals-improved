@@ -567,7 +567,7 @@
     position: absolute;
     right: 10px;
     transform: translateY(-50%);
-    font-size: 11px;
+    font-size: var(--font-meta);
     color: var(--text-secondary);
     user-select: none;
   }
@@ -607,7 +607,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    font-size: 11px;
+    font-size: var(--font-meta);
     color: var(--text-secondary);
     user-select: none;
   }
@@ -714,7 +714,7 @@
     align-items: center;
     justify-content: center;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-body);
     user-select: none;
   }
 

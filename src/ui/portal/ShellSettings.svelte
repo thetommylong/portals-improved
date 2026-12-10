@@ -681,7 +681,7 @@
     background: transparent;
     color: var(--text-secondary);
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 14px;
+    font-size: var(--font-body);
     font-weight: 500;
     cursor: pointer;
     transition:
@@ -721,7 +721,7 @@
   .settings-title {
     margin: 0 0 8px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -731,7 +731,7 @@
   .settings-hint {
     margin: 0 0 10px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     line-height: 1.4;
     color: var(--text-secondary);
     flex-shrink: 0;
@@ -790,13 +790,13 @@
 
   .flavor-label {
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 600;
   }
 
   .settings-flavor {
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--text);
     background: var(--surface-base);
     border: 1px solid transparent;
@@ -919,13 +919,13 @@
 
   .layout-card strong {
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 700;
   }
 
   .layout-card small {
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 11px;
+    font-size: var(--font-meta);
     color: var(--text-secondary);
   }
 
@@ -952,7 +952,7 @@
     color: var(--text);
     padding: 10px 12px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     outline: none;
     flex-shrink: 0;
   }
@@ -974,7 +974,7 @@
     color: var(--text);
     padding: 10px 12px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 600;
     text-align: left;
     cursor: pointer;
@@ -998,7 +998,7 @@
     padding: 12px;
     color: var(--text-secondary);
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
   }
 
   .about {
@@ -1015,7 +1015,7 @@
   .about-name {
     margin: 0;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 16px;
+    font-size: var(--font-title);
     font-weight: 700;
     color: var(--text);
   }
@@ -1023,7 +1023,7 @@
   .about-detail {
     margin: 0 0 4px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--text-secondary);
   }
 
@@ -1031,7 +1031,7 @@
     margin: 0 0 8px;
     max-width: 28ch;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     line-height: 1.4;
     color: var(--warning-ink);
   }
@@ -1040,7 +1040,7 @@
     margin: 0 0 8px;
     max-width: 28ch;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     line-height: 1.4;
     font-weight: 600;
     color: var(--info-ink);
@@ -1049,7 +1049,7 @@
   .about-disclaimer {
     margin: 0 0 12px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     line-height: 1.45;
     color: var(--text-secondary);
   }
@@ -1062,7 +1062,7 @@
 
   .about-link {
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--info-ink);
     text-decoration: none;
   }
@@ -1077,7 +1077,7 @@
     border: none;
     background: none;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--info-ink);
     cursor: pointer;
   }
@@ -1109,7 +1109,7 @@
     background: transparent;
     color: var(--text-secondary);
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 600;
     cursor: pointer;
   }
@@ -1122,7 +1122,7 @@
     background: var(--accent-strong);
     color: var(--base);
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 700;
     cursor: pointer;
   }

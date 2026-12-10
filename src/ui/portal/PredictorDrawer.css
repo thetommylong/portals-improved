@@ -43,7 +43,7 @@
 
 .drawer-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-body);
   font-weight: 600;
   color: var(--text);
 }
@@ -59,7 +59,7 @@
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-body);
   cursor: pointer;
 }
 

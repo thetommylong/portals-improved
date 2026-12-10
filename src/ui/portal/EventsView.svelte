@@ -236,7 +236,7 @@
     padding: 8px 12px;
     border: none;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;

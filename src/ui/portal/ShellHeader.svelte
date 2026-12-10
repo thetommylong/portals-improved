@@ -522,7 +522,7 @@
     border-radius: var(--radius-control);
     background: var(--red);
     color: var(--mantle);
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-weight: 700;
     font-family: "Google Sans Flex", system-ui, sans-serif;
   }
@@ -549,7 +549,7 @@
     background: var(--surface-base);
     color: var(--text);
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     cursor: pointer;
     transition: background 0.15s ease;
   }
@@ -625,7 +625,7 @@
     background: transparent;
     color: var(--text);
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 500;
     text-align: left;
     cursor: pointer;
@@ -656,7 +656,7 @@
     border-radius: var(--radius-control);
     background: var(--red);
     color: var(--mantle);
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-weight: 700;
     line-height: 18px;
     text-align: center;
@@ -682,14 +682,14 @@
 
     button.toolbar-btn {
       padding: 0 12px;
-      font-size: 12px;
+      font-size: var(--font-label);
     }
 
     button.toolbar-btn.schedule-date-btn {
       padding: 0 10px;
       gap: 6px;
       max-width: 48vw;
-      font-size: 12px;
+      font-size: var(--font-label);
     }
   }
 </style>

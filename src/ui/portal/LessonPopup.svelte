@@ -207,14 +207,14 @@
   }
 
   .popup-subject {
-    font-size: 16px;
+    font-size: var(--font-title);
     color: var(--text);
     word-break: normal;
     overflow-wrap: break-word;
   }
 
   .popup-meta {
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--text-secondary);
     white-space: nowrap;
     overflow: hidden;
@@ -257,7 +257,7 @@
   }
 
   .popup-date {
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--text-secondary);
     white-space: nowrap;
   }
@@ -274,7 +274,7 @@
     align-items: baseline;
     gap: 8px;
     margin-bottom: 3px;
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -282,7 +282,7 @@
   }
 
   .popup-body section p {
-    font-size: 13px;
+    font-size: var(--font-body);
     line-height: 1.45;
     color: var(--text);
     word-break: normal;
@@ -294,7 +294,7 @@
   }
 
   .popup-checking {
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-weight: 400;
     letter-spacing: normal;
     text-transform: none;
@@ -319,7 +319,7 @@
   }
 
   .popup-class {
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--text-secondary);
     display: flex;
     align-items: center;
@@ -327,7 +327,7 @@
   }
 
   .att-badge {
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-weight: 700;
     border-radius: var(--radius-control);
     padding: 2px 8px;
@@ -356,7 +356,7 @@
   }
 
   .popup-link {
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 600;
     color: var(--info-ink);
     text-decoration: none;

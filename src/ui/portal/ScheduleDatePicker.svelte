@@ -421,7 +421,7 @@
     background: transparent;
     text-align: center;
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 700;
     color: var(--text);
     line-height: var(--hit-step);
@@ -449,7 +449,7 @@
     border-radius: 8px;
     background: transparent;
     color: var(--text);
-    font-size: 18px;
+    font-size: var(--font-title);
     line-height: 1;
     cursor: pointer;
   }
@@ -472,7 +472,7 @@
 
   .date-picker-weekdays span {
     text-align: center;
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-weight: 600;
     color: var(--text-secondary);
     line-height: 24px;
@@ -512,12 +512,12 @@
 
   .date-picker-day {
     height: 34px;
-    font-size: 12px;
+    font-size: var(--font-label);
   }
 
   .date-picker-cell {
     min-height: 44px;
-    font-size: 13px;
+    font-size: var(--font-body);
   }
 
   .date-picker-day.outside {
@@ -578,7 +578,7 @@
 
   .date-picker-hint {
     margin: 10px 0 0;
-    font-size: 11px;
+    font-size: var(--font-meta);
     line-height: 1.35;
     color: var(--text-secondary);
   }
