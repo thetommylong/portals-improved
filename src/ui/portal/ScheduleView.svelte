@@ -108,10 +108,20 @@
   });
 
   $effect(() => {
-    const timer = setInterval(() => {
+    // Minute boundary is enough for the now-line; 1s re-rendered the whole grid.
+    let intervalId = 0;
+    const tick = () => {
       nowMinutes = minutesNow();
-    }, 1_000);
-    return () => clearInterval(timer);
+    };
+    const msToNextMinute = 60_000 - (Date.now() % 60_000) + 50;
+    const timeoutId = window.setTimeout(() => {
+      tick();
+      intervalId = window.setInterval(tick, 60_000);
+    }, msToNextMinute);
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+    };
   });
 
   let selectedEntry = $state<ScheduleEntry | null>(null);
@@ -557,7 +567,7 @@
     position: absolute;
     right: 10px;
     transform: translateY(-50%);
-    font-size: 11px;
+    font-size: var(--font-meta);
     color: var(--text-secondary);
     user-select: none;
   }
@@ -597,7 +607,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    font-size: 11px;
+    font-size: var(--font-meta);
     color: var(--text-secondary);
     user-select: none;
   }
@@ -659,6 +669,13 @@
     transition: top 1s linear;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .now-line-row,
+    .now-line {
+      transition: none;
+    }
+  }
+
   .now-line-seg {
     position: relative;
     height: 2px;
@@ -697,7 +714,7 @@
     align-items: center;
     justify-content: center;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-body);
     user-select: none;
   }
 

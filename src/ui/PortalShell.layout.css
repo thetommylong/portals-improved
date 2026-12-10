@@ -16,7 +16,7 @@
   background: var(--surface-raised);
   color: var(--accent-strong);
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--font-body);
   font-weight: 600;
   text-decoration: none;
   transform: translateY(-200%);
@@ -167,7 +167,7 @@
   justify-content: center;
   height: 100%;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-body);
 }
 
 /*

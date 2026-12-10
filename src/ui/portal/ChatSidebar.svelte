@@ -521,7 +521,7 @@
     height: 100%;
     min-height: 0;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 14px;
+    font-size: var(--font-body);
   }
 
   .chat-sidebar:focus-visible {
@@ -538,7 +538,7 @@
   }
 
   .chat-title {
-    font-size: 14px;
+    font-size: var(--font-body);
     font-weight: 600;
     color: var(--text);
   }
@@ -600,13 +600,13 @@
 
   .chat-setup-lead {
     margin: 0 0 4px;
-    font-size: 13px;
+    font-size: var(--font-body);
     line-height: 1.45;
     color: var(--text);
   }
 
   .chat-setup-label {
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -622,7 +622,7 @@
     background: var(--base);
     color: var(--text);
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--font-body);
   }
 
   .chat-setup-input:focus-visible {
@@ -640,7 +640,7 @@
     background: var(--accent-strong);
     color: var(--base);
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 600;
     cursor: pointer;
   }
@@ -652,7 +652,7 @@
 
   .chat-setup-hint {
     margin: 4px 0 0;
-    font-size: 11px;
+    font-size: var(--font-meta);
     color: var(--text-secondary);
   }
 
@@ -670,14 +670,14 @@
 
   .chat-clear-title {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 600;
     color: var(--text);
   }
 
   .chat-clear-confirm p {
     margin: 0;
-    font-size: 13px;
+    font-size: var(--font-body);
     color: var(--text);
   }
 
@@ -693,7 +693,7 @@
     border: none;
     border-radius: 8px;
     font-family: inherit;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 600;
     cursor: pointer;
   }
@@ -731,7 +731,7 @@
     background: var(--surface-base);
     color: var(--accent);
     font-family: inherit;
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 600;
     cursor: pointer;
   }
@@ -762,7 +762,7 @@
     background: var(--surface-base);
     color: var(--text);
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     line-height: 1.4;
     outline: none;
     min-height: 40px;
@@ -830,7 +830,7 @@
     max-width: 88%;
     padding: 8px 12px;
     border-radius: 12px;
-    font-size: 13px;
+    font-size: var(--font-body);
     line-height: 1.5;
     word-break: break-word;
   }
@@ -917,13 +917,13 @@
     padding: 2px 8px;
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--yellow) 22%, transparent);
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 
   .retry-title {
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 700;
     color: var(--warning-ink);
     min-width: 0;
@@ -933,7 +933,7 @@
   .retry-code,
   .retry-hint {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-label);
     line-height: 1.45;
     color: var(--warning-ink);
   }
@@ -942,7 +942,7 @@
     opacity: 0.85;
     font-family:
       "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-    font-size: 11px;
+    font-size: var(--font-meta);
   }
 
   .retry-hint {
@@ -963,7 +963,7 @@
     background: color-mix(in srgb, var(--yellow) 12%, var(--surface-base));
     color: var(--warning-ink);
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 600;
     cursor: pointer;
     transition:

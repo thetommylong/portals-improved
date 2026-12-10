@@ -194,6 +194,12 @@ export function applyTheme(): void {
   rootStyle.setProperty("--radius-surface", "16px");
   rootStyle.setProperty("--motion-fast", "140ms");
   rootStyle.setProperty("--motion-med", "240ms");
+  // DESIGN typography ramp — chrome/content should use these, not raw px.
+  rootStyle.setProperty("--font-body", "13px");
+  rootStyle.setProperty("--font-title", "18px");
+  rootStyle.setProperty("--font-result", "28px");
+  rootStyle.setProperty("--font-meta", "11px");
+  rootStyle.setProperty("--font-label", "12px");
   rootStyle.setProperty(
     "--shadow-1",
     "0 1px 2px color-mix(in srgb, black 18%, transparent)",

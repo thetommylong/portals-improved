@@ -84,7 +84,7 @@
     background: transparent;
     color: var(--text-secondary);
     font: inherit;
-    font-size: 12px;
+    font-size: var(--font-label);
     line-height: 1.3;
     text-align: left;
     cursor: pointer;
@@ -117,7 +117,7 @@
 
   .tool-chevron {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: var(--font-meta);
     color: var(--text-secondary);
   }
 
@@ -153,7 +153,7 @@
     color: var(--text-secondary);
     font-family:
       "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-    font-size: 11px;
+    font-size: var(--font-meta);
     line-height: 1.45;
     white-space: pre-wrap;
     word-break: break-word;
@@ -168,7 +168,7 @@
 
   .tool-pending {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--text-secondary);
   }
 </style>

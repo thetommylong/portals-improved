@@ -33,7 +33,7 @@
   .unavailable p {
     margin: 0;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 14px;
+    font-size: var(--font-body);
     line-height: 1.5;
   }
 </style>

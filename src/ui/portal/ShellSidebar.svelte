@@ -306,7 +306,7 @@
   }
 
   .profile-name {
-    font-size: 16px;
+    font-size: var(--font-title);
     color: var(--text);
     text-align: center;
     max-width: 100%;
@@ -316,7 +316,7 @@
   }
 
   .profile-roll {
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--text-secondary);
     text-align: center;
   }
@@ -344,7 +344,7 @@
     background: transparent;
     cursor: pointer;
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 14px;
+    font-size: var(--font-body);
     color: var(--text);
     text-align: left;
     transition:

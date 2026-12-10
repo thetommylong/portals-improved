@@ -354,7 +354,7 @@
     background: var(--surface-base);
     color: var(--text);
     font-family: "Google Sans Flex", system-ui, sans-serif;
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 500;
     cursor: pointer;
     transition:
@@ -374,7 +374,13 @@
 
   @media (max-width: 768px) {
     .marks-toolbar-actions {
+      flex: 1 1 100%;
       margin-left: 0;
+      justify-content: stretch;
+    }
+
+    .btn-marks {
+      flex: 1 1 auto;
     }
   }
 </style>

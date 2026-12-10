@@ -264,7 +264,7 @@
     align-items: center;
     gap: 4px;
     padding: 0 2px;
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-weight: 600;
     color: var(--text-secondary);
     white-space: nowrap;
@@ -279,7 +279,7 @@
   }
 
   .lesson-attendance {
-    font-size: 11px;
+    font-size: var(--font-meta);
     font-weight: 600;
     color: var(--text-secondary);
   }

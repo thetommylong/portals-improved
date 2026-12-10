@@ -126,7 +126,7 @@
   }
 
   .picker-title {
-    font-size: 16px;
+    font-size: var(--font-title);
     font-weight: 600;
   }
 
@@ -165,7 +165,7 @@
     padding: 24px 12px;
     text-align: center;
     color: var(--text-secondary);
-    font-size: 13px;
+    font-size: var(--font-body);
   }
 
   .picker-status.error {
@@ -181,7 +181,7 @@
     background: var(--surface-hover);
     color: var(--text);
     cursor: pointer;
-    font-size: 14px;
+    font-size: var(--font-body);
     font-weight: 500;
   }
 
@@ -221,12 +221,12 @@
 
   .model-id {
     flex: 1;
-    font-size: 14px;
+    font-size: var(--font-body);
     font-weight: 500;
   }
 
   .model-owner {
-    font-size: 12px;
+    font-size: var(--font-label);
     color: var(--text-secondary);
   }
 

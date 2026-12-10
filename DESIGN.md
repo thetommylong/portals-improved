@@ -60,7 +60,7 @@ Semantic aliases: `--surface-base|raised|sunken`, `--border-subtle|strong`, `--d
 
 ## Typography
 
-Google Sans Flex is loaded from Google Fonts at fixed width (`wdth=100`) and weights 400/600/700 only (no Material Symbols). Card titles ~18px / 700; body ~13px; meta ~11–12px uppercase where used. Predictor result values ~28px / `font-weight: 700`.
+Google Sans Flex is loaded from Google Fonts at fixed width (`wdth=100`) and weights 400/600/700 only (no Material Symbols). Ramp is CSS tokens from `applyTheme()`: `--font-body` 13px, `--font-title` 18px / 700 (card titles), `--font-result` 28px / 700 (predictor), `--font-meta` 11px and `--font-label` 12px (uppercase meta / secondary chrome). Prefer tokens over raw `px` in new UI.
 
 ## Layout
 

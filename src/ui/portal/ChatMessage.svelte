@@ -91,7 +91,7 @@
     max-width: 88%;
     padding: 8px 12px;
     border-radius: 12px;
-    font-size: 13px;
+    font-size: var(--font-body);
     line-height: 1.5;
     word-break: break-word;
     white-space: pre-wrap;
@@ -139,13 +139,13 @@
     padding: 2px 8px;
     border-radius: var(--radius-control);
     background: color-mix(in srgb, var(--red) 22%, transparent);
-    font-size: 12px;
+    font-size: var(--font-label);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 
   .error-title {
-    font-size: 13px;
+    font-size: var(--font-body);
     font-weight: 700;
     color: var(--danger-ink);
     min-width: 0;
@@ -155,7 +155,7 @@
   .error-code,
   .error-hint {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--font-label);
     line-height: 1.45;
     color: var(--danger-ink);
   }
@@ -164,7 +164,7 @@
     opacity: 0.85;
     font-family:
       "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-    font-size: 11px;
+    font-size: var(--font-meta);
   }
 
   .error-hint {
@@ -200,21 +200,21 @@
   }
 
   :global(.bubble h1) {
-    font-size: 16px;
+    font-size: var(--font-title);
   }
 
   :global(.bubble h2) {
-    font-size: 15px;
+    font-size: var(--font-body);
   }
 
   :global(.bubble h3) {
-    font-size: 14px;
+    font-size: var(--font-body);
   }
 
   :global(.bubble h4),
   :global(.bubble h5),
   :global(.bubble h6) {
-    font-size: 13px;
+    font-size: var(--font-body);
   }
 
   :global(.bubble a) {
@@ -229,7 +229,7 @@
   :global(.bubble code) {
     font-family:
       "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-    font-size: 12px;
+    font-size: var(--font-label);
     background: color-mix(in srgb, var(--base) 60%, transparent);
     border-radius: 4px;
     padding: 1px 5px;
@@ -259,7 +259,7 @@
   :global(.bubble table) {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12px;
+    font-size: var(--font-label);
   }
 
   :global(.bubble th),

@@ -17,6 +17,7 @@
   background: var(--surface-base);
   color: var(--text);
   font-family: "Google Sans Flex", system-ui, sans-serif;
+  font-size: var(--font-body, 13px);
   /* Hit targets: fine (mouse/pen) defaults; coarse overridden below. */
   --hit-icon: 32px;
   --hit-nav: 36px;
@@ -24,6 +25,12 @@
   --hit-step: 30px;
   --hit-dot: 24px;
   --hit-dot-pad: 0px;
+  /* Fallbacks before applyTheme(); theme overwrites on boot. */
+  --font-body: 13px;
+  --font-title: 18px;
+  --font-result: 28px;
+  --font-meta: 11px;
+  --font-label: 12px;
 }
 
 /* Before JS sets data-pointer-mode, honor the primary-pointer media query. */
@@ -119,7 +126,7 @@
   margin: 0;
   padding: 18px 20px 8px;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 12px;
+  font-size: var(--font-label);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -139,7 +146,7 @@
   padding: 40px 20px;
   text-align: center;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--font-body);
   color: var(--text-secondary);
 }
 
@@ -155,13 +162,13 @@
 #fsp-qol-root .load-failed p {
   margin: 0;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--font-body);
   color: var(--text-secondary);
 }
 
 #fsp-qol-root .load-failed-retry {
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 12px;
+  font-size: var(--font-label);
   font-weight: 600;
   min-height: var(--hit-control, 32px);
   padding: 6px 14px;
@@ -239,7 +246,7 @@
 #fsp-qol-root .fb-card-title {
   margin: 0;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 18px;
+  font-size: var(--font-title);
   font-weight: 700;
   line-height: 1.25;
   color: var(--text);
@@ -249,7 +256,7 @@
 #fsp-qol-root .fb-card-sub {
   margin: 2px 0 0;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 12px;
+  font-size: var(--font-label);
   color: var(--text-secondary);
 }
 
@@ -271,7 +278,7 @@
   align-items: center;
   flex-shrink: 0;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 11px;
+  font-size: var(--font-meta);
   font-weight: 600;
   line-height: 1.2;
   border-radius: var(--radius-control);
@@ -298,7 +305,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--font-body);
   color: var(--text);
 }
 
@@ -319,9 +326,21 @@
   flex-shrink: 0;
 }
 
+@media (max-width: 768px) {
+  #fsp-qol-root .marks-toolbar {
+    flex-wrap: wrap;
+  }
+
+  #fsp-qol-root .marks-select {
+    flex: 1 1 12rem;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
 #fsp-qol-root .marks-label {
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--font-body);
   color: var(--text-secondary);
 }
 
@@ -335,7 +354,7 @@
   background: var(--surface-base);
   color: var(--text);
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--font-body);
   cursor: pointer;
 }
 
@@ -371,7 +390,7 @@
   padding: 40px 20px;
   text-align: center;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--font-body);
   color: var(--text-secondary);
 }
 
@@ -407,7 +426,7 @@
 #fsp-qol-root .mark-card-title {
   margin: 0;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 18px;
+  font-size: var(--font-title);
   font-weight: 700;
   line-height: 1.25;
   color: var(--text);
@@ -450,7 +469,7 @@
 
 #fsp-qol-root .avg-badge {
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 12px;
+  font-size: var(--font-label);
   font-weight: 700;
   color: var(--text);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -492,7 +511,7 @@
   width: auto;
   max-width: 40%;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 11px;
+  font-size: var(--font-meta);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -511,7 +530,7 @@
   align-items: baseline;
   gap: 5px;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: var(--font-body);
   color: var(--text);
   background: var(--base);
   border-radius: 8px;
@@ -519,13 +538,13 @@
 }
 
 #fsp-qol-root .chip b {
-  font-size: 11px;
+  font-size: var(--font-meta);
   font-weight: 600;
   color: var(--text-secondary);
 }
 
 #fsp-qol-root .mark-milestones {
-  border-left: 2px solid var(--accent);
+  border-left: 1px solid var(--accent);
   padding-left: 10px;
 }
 
@@ -541,7 +560,7 @@
 #fsp-qol-root .mark-none {
   margin: 0;
   font-family: "Google Sans Flex", system-ui, sans-serif;
-  font-size: 12px;
+  font-size: var(--font-label);
   color: var(--text-secondary);
 }
 
@@ -584,14 +603,20 @@
 }
 
 /* ---------- reduced motion ---------- */
+/* DESIGN: drive motion via --motion-* tokens; do not zero every transition
+   (that wipes hover/focus color cues). Kill animations; shorten tokens. */
 
 @media (prefers-reduced-motion: reduce) {
+  #fsp-qol-root {
+    --motion-fast: 0.01ms;
+    --motion-med: 0.01ms;
+  }
+
   #fsp-qol-root *,
   #fsp-qol-root *::before,
   #fsp-qol-root *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }
