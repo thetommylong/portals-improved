@@ -718,6 +718,14 @@
     overflow-y: auto;
   }
 
+  /* APG tabpanel wrap — fill body so .about (flex:1 + center) still vertical-centers. */
+  .settings-panel {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
   .settings-title {
     margin: 0 0 8px;
     font-family: "Google Sans Flex", system-ui, sans-serif;
