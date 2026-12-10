@@ -25,8 +25,13 @@
   import type { RemoteUpdate } from "../../updateCheck";
   import { notify } from "../../notifications";
   import Icon from "../Icon.svelte";
+  import { tooltip } from "../tooltip";
   import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
   import { backdropFade, scalePop } from "./popTransition";
+
+  function accentLabel(id: AccentChoice): string {
+    return id.charAt(0).toUpperCase() + id.slice(1);
+  }
 
   let {
     open = $bindable(false),
@@ -458,8 +463,8 @@
                   role="radio"
                   aria-checked={draft.accent === accent}
                   tabindex={draft.accent === accent ? 0 : -1}
-                  aria-label={accent}
-                  title={accent}
+                  aria-label={accentLabel(accent)}
+                  use:tooltip={accentLabel(accent)}
                   onclick={() => patch({ accent })}
                 ></button>
               {/each}
