@@ -71,7 +71,7 @@
   let datePickerOpen = $state(false);
   let datePickerBtn = $state<HTMLButtonElement>();
   let headerEl: HTMLElement | undefined = $state();
-  let headerLeftEl: HTMLElement | undefined = $state();
+  let headerRightEl: HTMLElement | undefined = $state();
   let fitPinned = $state<HeaderActionId[]>([]);
   let fitOverflow = $state<HeaderActionId[]>([]);
 
@@ -149,14 +149,16 @@
   $effect(() => {
     const order = available;
     const header = headerEl;
-    const left = headerLeftEl;
-    if (!header || !left) return;
+    const right = headerRightEl;
+    if (!header || !right) return;
     const measure = () => {
       const cs = getComputedStyle(header);
       const hit = Number.parseFloat(cs.getPropertyValue("--hit-icon")) || 40;
       const gap = 10;
       const slot = hit + gap;
-      const budget = Math.max(0, header.clientWidth - left.offsetWidth - gap);
+      // header-right is flex:1 — its clientWidth is the stable pin budget
+      // (left used to be flex:1, so header−left was ~0 and everything spilled).
+      const budget = Math.max(0, right.clientWidth);
       const next = fitHeaderActions(order, budget, slot);
       fitPinned = next.pinned;
       fitOverflow = next.overflow;
@@ -164,7 +166,7 @@
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(header);
-    ro.observe(left);
+    ro.observe(right);
     return () => ro.disconnect();
   });
 
@@ -287,7 +289,7 @@
 </script>
 
 <header class="header" bind:this={headerEl}>
-  <div class="header-left" bind:this={headerLeftEl}>
+  <div class="header-left">
     <button
       class="icon-btn"
       aria-label={t("aria.toggleMenu")}
@@ -327,7 +329,7 @@
       {/if}
     </div>
   </div>
-  <div class="header-right" data-onboarding="header">
+  <div class="header-right" data-onboarding="header" bind:this={headerRightEl}>
     {#each fitPinned as id (id)}
       {#if id === "chat"}
         <button
@@ -516,7 +518,7 @@
   .header-left {
     display: flex;
     align-items: center;
-    flex: 1;
+    flex: 0 1 auto;
     min-width: 0;
   }
 
@@ -525,6 +527,8 @@
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .icon-btn {
@@ -654,6 +658,15 @@
     position: relative;
   }
 
+  /*
+   * display:contents on .settings-layer puts fixed scrim + absolute pop as
+   * wrap children. Elevate wrap so scrim z-19 stays inside this context and
+   * cannot paint above the pop (shell itself is only z-index: 2).
+   */
+  .settings-wrap:has(:global(.settings-scrim)) {
+    z-index: 26;
+  }
+
   .settings-wrap-anchor {
     position: absolute;
     top: 0;
@@ -663,7 +676,9 @@
     pointer-events: none;
   }
 
-  .settings-wrap-anchor :global(.settings-layer) {
+  /* display:contents → no .settings-layer box; hit children directly. */
+  .settings-wrap-anchor :global(.settings-scrim),
+  .settings-wrap-anchor :global(.settings-pop) {
     pointer-events: auto;
   }
 
