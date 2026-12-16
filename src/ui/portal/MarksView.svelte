@@ -240,7 +240,7 @@
                 class:mark-card-muted={!hasGrades(g, m)}
               >
                 <header class="mark-card-head">
-                  <h3 class="mark-card-title">{m.subjectName}</h3>
+                  <h2 class="mark-card-title">{m.subjectName}</h2>
                   <div class="mark-card-avgs">
                     {#if m.averageMark}
                       <span

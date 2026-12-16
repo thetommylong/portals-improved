@@ -20,10 +20,18 @@
     shellChrome,
     type ChromeChoice,
   } from "../../shellChrome.svelte";
+  import { headerPins, type HeaderActionId } from "../../headerPins.svelte";
   import { RELEASES_URL } from "../../onboarding";
   import type { RemoteUpdate } from "../../updateCheck";
+  import { notify } from "../../notifications";
+  import Icon from "../Icon.svelte";
+  import { tooltip } from "../tooltip";
   import { attachOverlayFocus, type OverlayFocusHandle } from "./overlayFocus";
   import { backdropFade, scalePop } from "./popTransition";
+
+  function accentLabel(id: AccentChoice): string {
+    return id.charAt(0).toUpperCase() + id.slice(1);
+  }
 
   let {
     open = $bindable(false),
@@ -47,10 +55,25 @@
     locale: Locale;
   };
 
+  function headerActionLabel(id: HeaderActionId): string {
+    switch (id) {
+      case "chat":
+        return t("header.actionAssistant");
+      case "settings":
+        return t("header.actionAppearance");
+      case "refresh":
+        return t("header.actionRefresh");
+      case "notifications":
+        return t("header.actionNotifications");
+    }
+  }
+
   let settingsPop: HTMLDivElement | undefined = $state();
+  let closeConfirmEl: HTMLDivElement | undefined = $state();
   let tab = $state<SettingsTab>("look");
   let langQuery = $state("");
   let denyFlash = $state(false);
+  let closeConfirm = $state(false);
   let baseline = $state<Draft>(capture());
   let draft = $state<Draft>(capture());
 
@@ -161,10 +184,16 @@
   function tryClose() {
     if (!open) return;
     if (dirty) {
-      deny();
+      closeConfirm = true;
       return;
     }
+    closeConfirm = false;
     open = false;
+  }
+
+  function cancelCloseConfirm() {
+    // Keep settings open and dirty.
+    closeConfirm = false;
   }
 
   function selectTab(next: SettingsTab) {
@@ -203,16 +232,28 @@
 
   function save() {
     baseline = { ...draft };
+    notify(t("toast.appearanceSaved"), "success");
+    if (closeConfirm) {
+      closeConfirm = false;
+      open = false;
+    }
   }
 
   function discard() {
     draft = { ...baseline };
     applyDraft(baseline);
     denyFlash = false;
+    if (closeConfirm) {
+      closeConfirm = false;
+      open = false;
+    }
   }
 
   $effect(() => {
-    if (!open) return;
+    if (!open) {
+      closeConfirm = false;
+      return;
+    }
     // Snapshot only when the dialog opens — do not re-track theme stores.
     untrack(() => {
       const snap = capture();
@@ -222,6 +263,7 @@
     tab = "look";
     langQuery = "";
     denyFlash = false;
+    closeConfirm = false;
   });
 
   $effect(() => {
@@ -234,9 +276,9 @@
       if (!(e.target instanceof Node)) return;
       const pop = settingsPop;
       if (pop && pop.contains(e.target)) return;
+      if (closeConfirmEl?.contains(e.target)) return;
       // Capture + stop so behind controls (and a11y .click()) never run when
-      // dirty deny keeps the popover open. Trigger is included so the gear
-      // honors tryClose instead of force-toggling.
+      // dirty confirm / deny keeps the popover open. Gear honors tryClose.
       e.preventDefault();
       e.stopPropagation();
       tryClose();
@@ -421,8 +463,8 @@
                   role="radio"
                   aria-checked={draft.accent === accent}
                   tabindex={draft.accent === accent ? 0 : -1}
-                  aria-label={accent}
-                  title={accent}
+                  aria-label={accentLabel(accent)}
+                  use:tooltip={accentLabel(accent)}
                   onclick={() => patch({ accent })}
                 ></button>
               {/each}
@@ -466,6 +508,38 @@
                 </button>
               {/each}
             </div>
+            <p class="settings-title">{t("settings.headerActions")}</p>
+            <p class="settings-hint">{t("settings.headerActionsHint")}</p>
+            <ul
+              class="header-pin-list"
+              role="list"
+              aria-label={t("settings.headerActionsGroup")}
+            >
+              {#each headerPins.order as id, index (id)}
+                <li class="header-pin-row">
+                  <Icon name={id} size={18} />
+                  <span class="header-pin-label">{headerActionLabel(id)}</span>
+                  <button
+                    type="button"
+                    class="header-pin-move"
+                    aria-label={t("settings.headerMoveUp")}
+                    disabled={index === 0}
+                    onclick={() => headerPins.move(id, -1)}
+                  >
+                    <Icon name="arrow_upward" size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    class="header-pin-move"
+                    aria-label={t("settings.headerMoveDown")}
+                    disabled={index === headerPins.order.length - 1}
+                    onclick={() => headerPins.move(id, 1)}
+                  >
+                    <Icon name="arrow_downward" size={18} />
+                  </button>
+                </li>
+              {/each}
+            </ul>
           </div>
         {:else if tab === "lang"}
           <div
@@ -590,6 +664,49 @@
         </div>
       {/if}
     </div>
+
+    {#if closeConfirm}
+      <div
+        class="close-confirm-layer"
+        bind:this={closeConfirmEl}
+        role="presentation"
+        onclick={(e) => {
+          if (e.target === e.currentTarget) cancelCloseConfirm();
+        }}
+        transition:fade={backdropFade()}
+      >
+        <div
+          class="close-confirm-pop"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="settings-close-title"
+          aria-describedby="settings-close-body"
+          tabindex="-1"
+        >
+          <h2 id="settings-close-title" class="close-confirm-title">
+            {t("settings.closeConfirmTitle")}
+          </h2>
+          <p id="settings-close-body" class="close-confirm-body">
+            {t("settings.closeConfirmBody")}
+          </p>
+          <div class="close-confirm-actions">
+            <button type="button" class="btn-discard" onclick={discard}>
+              {t("settings.dontSave")}
+            </button>
+            <button
+              type="button"
+              class="btn-cancel"
+              onclick={cancelCloseConfirm}
+            >
+              {t("settings.cancel")}
+            </button>
+            <button type="button" class="btn-save" onclick={save}>
+              {t("settings.save")}
+            </button>
+          </div>
+        </div>
+      </div>
+    {/if}
   </div>
 {/if}
 
@@ -869,7 +986,59 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    margin-bottom: 0;
+    margin-bottom: 14px;
+  }
+
+  .header-pin-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+  }
+
+  .header-pin-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--hit-step);
+    padding: 4px 6px;
+    border-radius: 8px;
+    background: var(--surface-base);
+    color: var(--text);
+  }
+
+  .header-pin-label {
+    font-size: var(--font-body);
+    font-weight: 500;
+  }
+
+  .header-pin-move {
+    display: inline-grid;
+    place-items: center;
+    min-width: var(--hit-icon);
+    min-height: var(--hit-icon);
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .header-pin-move:hover:not(:disabled) {
+    background: var(--surface1);
+  }
+
+  .header-pin-move:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .header-pin-move:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 1px;
   }
 
   .layout-card {
@@ -963,6 +1132,11 @@
     font-size: var(--font-body);
     outline: none;
     flex-shrink: 0;
+  }
+
+  .lang-search::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
   }
 
   .lang-list {
@@ -1136,9 +1310,69 @@
   }
 
   .btn-discard:focus-visible,
-  .btn-save:focus-visible {
+  .btn-save:focus-visible,
+  .btn-cancel:focus-visible {
     outline: 2px solid var(--accent-strong);
     outline-offset: 1px;
+  }
+
+  .close-confirm-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: color-mix(in srgb, var(--mantle) 55%, transparent);
+  }
+
+  .close-confirm-pop {
+    width: min(320px, 100%);
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--base);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+  }
+
+  .close-confirm-title {
+    margin: 0 0 8px;
+    font-family: "Google Sans Flex", system-ui, sans-serif;
+    font-size: var(--font-title);
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .close-confirm-body {
+    margin: 0 0 14px;
+    font-family: "Google Sans Flex", system-ui, sans-serif;
+    font-size: var(--font-label);
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+
+  .close-confirm-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .close-confirm-actions .btn-discard {
+    margin-right: auto;
+  }
+
+  .btn-cancel {
+    height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-base);
+    color: var(--text);
+    font-family: "Google Sans Flex", system-ui, sans-serif;
+    font-size: var(--font-label);
+    font-weight: 600;
+    cursor: pointer;
   }
 
   @media (max-width: 768px) {

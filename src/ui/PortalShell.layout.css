@@ -96,7 +96,11 @@
   width: var(--chat-w, 340px);
 }
 
-.chat-panel {
+/*
+ * shared.css sets `aside[class] { background: transparent }` at (0,1,1).
+ * Plain `.chat-panel` loses; `#fsp-qol-root aside.chat-panel` wins.
+ */
+#fsp-qol-root aside.chat-panel {
   box-sizing: border-box;
   flex: 1 1 auto;
   width: var(--chat-w, 340px);
@@ -207,7 +211,7 @@
   border-radius: var(--radius-surface);
 }
 
-.shell.chrome-floating .chat-panel {
+#fsp-qol-root .shell.chrome-floating aside.chat-panel {
   background: var(--base);
   border-left: none;
   border-radius: var(--radius-surface);
@@ -295,15 +299,20 @@
     transform: translateY(0);
   }
 
-  .chat-panel {
+  #fsp-qol-root aside.chat-panel {
     width: 100% !important;
     min-width: 0;
     height: 100%;
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.35);
+    background: var(--surface-raised);
     opacity: 1;
     transform: none;
     transition: none;
+  }
+
+  #fsp-qol-root .shell.chrome-floating aside.chat-panel {
+    background: var(--base);
   }
 
   .chat-resize-handle {

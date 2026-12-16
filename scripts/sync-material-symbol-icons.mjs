@@ -35,6 +35,7 @@ const ICON_NAMES = [
   "smart_toy",
   "delete_sweep",
   "arrow_upward",
+  "arrow_downward",
   "build",
   "error",
   "check_circle",

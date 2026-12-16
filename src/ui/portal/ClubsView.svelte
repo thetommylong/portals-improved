@@ -145,7 +145,7 @@
             {#each col as club (club.clubId)}
               <article class="mark-card">
                 <header class="mark-card-head">
-                  <h3 class="mark-card-title">{club.clubName}</h3>
+                  <h2 class="mark-card-title">{club.clubName}</h2>
                 </header>
                 <section class="mark-section">
                   <span class="mark-label">{t("label.created")}</span>
