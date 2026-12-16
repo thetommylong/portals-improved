@@ -526,7 +526,7 @@
                     disabled={index === 0}
                     onclick={() => headerPins.move(id, -1)}
                   >
-                    ↑
+                    <Icon name="arrow_upward" size={18} />
                   </button>
                   <button
                     type="button"
@@ -535,7 +535,7 @@
                     disabled={index === headerPins.order.length - 1}
                     onclick={() => headerPins.move(id, 1)}
                   >
-                    ↓
+                    <Icon name="arrow_downward" size={18} />
                   </button>
                 </li>
               {/each}
@@ -986,7 +986,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    margin-bottom: 0;
+    margin-bottom: 14px;
   }
 
   .header-pin-list {
@@ -1015,6 +1015,8 @@
   }
 
   .header-pin-move {
+    display: inline-grid;
+    place-items: center;
     min-width: var(--hit-icon);
     min-height: var(--hit-icon);
     border: none;
@@ -1022,8 +1024,7 @@
     background: transparent;
     color: var(--text);
     cursor: pointer;
-    font: inherit;
-    line-height: 1;
+    padding: 0;
   }
 
   .header-pin-move:hover:not(:disabled) {
@@ -1131,6 +1132,11 @@
     font-size: var(--font-body);
     outline: none;
     flex-shrink: 0;
+  }
+
+  .lang-search::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
   }
 
   .lang-list {

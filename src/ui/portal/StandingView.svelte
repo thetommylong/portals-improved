@@ -198,7 +198,7 @@
       }}
     >
       <header class="mark-card-head">
-        <h3 class="mark-card-title">{item.title}</h3>
+        <h2 class="mark-card-title">{item.title}</h2>
         <div class="mark-card-avgs">
           <span
             class="avg-badge"
