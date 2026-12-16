@@ -74,6 +74,8 @@
   let headerRightEl: HTMLElement | undefined = $state();
   let fitPinned = $state<HeaderActionId[]>([]);
   let fitOverflow = $state<HeaderActionId[]>([]);
+  /** Keep header chrome still while Settings is open so the pop does not jump. */
+  let frozenLayoutOrder = $state<HeaderActionId[] | null>(null);
 
   const available = $derived(
     headerPins.order.filter((id) => {
@@ -147,7 +149,16 @@
   });
 
   $effect(() => {
-    const order = available;
+    if (!settingsOpen) {
+      frozenLayoutOrder = null;
+      return;
+    }
+    if (frozenLayoutOrder !== null) return;
+    frozenLayoutOrder = [...available];
+  });
+
+  $effect(() => {
+    const order = frozenLayoutOrder ?? available;
     const header = headerEl;
     const right = headerRightEl;
     if (!header || !right) return;
