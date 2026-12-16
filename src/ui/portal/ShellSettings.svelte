@@ -1389,6 +1389,8 @@
       display: block;
       position: absolute;
       inset: 0;
+      /* Base .settings-scrim is z-19 (desktop); reset or it paints over the pop. */
+      z-index: 0;
       margin: 0;
       border: none;
       padding: 0;
