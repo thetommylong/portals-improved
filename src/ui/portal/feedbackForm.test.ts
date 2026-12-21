@@ -2,8 +2,9 @@
 // Copyright (C) 2026 thetommylong
 
 import { describe, expect, it } from "vitest";
-import type { FeedbackForm } from "../../types/portal";
+import type { FeedbackChoiceField, FeedbackForm } from "../../types/portal";
 import {
+  groupFeedbackFields,
   hydrateFeedback,
   pageChoicesAnswered,
   unansweredChoiceIds,
@@ -74,5 +75,46 @@ describe("feedback form helpers", () => {
     expect(pageChoicesAnswered(form.pages[0], {})).toBe(false);
     expect(pageChoicesAnswered(form.pages[0], { r1: 6 })).toBe(true);
     expect(pageChoicesAnswered(form.pages[1], {})).toBe(true);
+  });
+
+  it("groups consecutive ratings that share a prompt and scale", () => {
+    const rating = (
+      id: string,
+      prompt: string,
+      caption: string,
+    ): FeedbackChoiceField => ({
+      kind: "choice",
+      id,
+      prompt,
+      caption,
+      labels: ["1", "2", "3", "4", "5"],
+      orders: [1, 2, 3, 4, 5],
+      value: null,
+    });
+    const groups = groupFeedbackFields([
+      rating("r-a", "Prepared", "Subject A · Teacher A"),
+      rating("r-b", "Prepared", "Subject A · Teacher B"),
+      rating("r-c", "Clear", "Subject B · Teacher A"),
+      form.pages[0].fields[1],
+      rating("r-d", "Care", "10A"),
+    ]);
+    expect(groups.map((group) => group.kind)).toEqual([
+      "choices",
+      "choices",
+      "field",
+      "choices",
+    ]);
+    expect(groups[0]).toMatchObject({
+      kind: "choices",
+      fields: [{ id: "r-a" }, { id: "r-b" }],
+    });
+    expect(groups[1]).toMatchObject({
+      kind: "choices",
+      fields: [{ id: "r-c" }],
+    });
+    expect(groups[3]).toMatchObject({
+      kind: "choices",
+      fields: [{ id: "r-d" }],
+    });
   });
 });

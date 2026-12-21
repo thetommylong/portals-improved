@@ -1,7 +1,49 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (C) 2026 thetommylong
 
-import type { FeedbackForm, FeedbackPage } from "../../types/portal";
+import type {
+  FeedbackChoiceField,
+  FeedbackField,
+  FeedbackForm,
+  FeedbackPage,
+} from "../../types/portal";
+
+export type FeedbackFieldGroup =
+  | { kind: "choices"; fields: FeedbackChoiceField[] }
+  | { kind: "field"; field: FeedbackField };
+
+function sameScale(a: FeedbackChoiceField, b: FeedbackChoiceField): boolean {
+  return (
+    a.prompt === b.prompt &&
+    a.labels.length === b.labels.length &&
+    a.orders.length === b.orders.length &&
+    a.labels.every((label, index) => label === b.labels[index]) &&
+    a.orders.every((order, index) => order === b.orders[index])
+  );
+}
+
+export function groupFeedbackFields(
+  fields: FeedbackField[],
+): FeedbackFieldGroup[] {
+  const groups: FeedbackFieldGroup[] = [];
+  for (const field of fields) {
+    const last = groups[groups.length - 1];
+    if (
+      field.kind === "choice" &&
+      last?.kind === "choices" &&
+      sameScale(last.fields[0], field)
+    ) {
+      last.fields.push(field);
+      continue;
+    }
+    if (field.kind === "choice") {
+      groups.push({ kind: "choices", fields: [field] });
+    } else {
+      groups.push({ kind: "field", field });
+    }
+  }
+  return groups;
+}
 
 export function hydrateFeedback(form: FeedbackForm): {
   choices: Record<string, number>;

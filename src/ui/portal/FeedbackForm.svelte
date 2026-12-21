@@ -16,6 +16,7 @@
   import { blockCancel, dismissBackdrop, modalDialog } from "./overlayFocus";
   import { scalePop } from "./popTransition";
   import {
+    groupFeedbackFields,
     hydrateFeedback,
     pageChoicesAnswered,
     unansweredChoiceIds,
@@ -56,6 +57,7 @@
     !readonly && runtime.adapter.features.supportsMutations,
   );
   const page = $derived(form.pages[pageIndex]);
+  const groups = $derived(page ? groupFeedbackFields(page.fields) : []);
   const lastPage = $derived(pageIndex >= form.pages.length - 1);
 
   function fieldTitle(field: FeedbackField): string {
@@ -268,8 +270,9 @@
           {#if page.note}
             <p class="fb-note">{page.note}</p>
           {/if}
-          {#each page.fields as field (field.kind === "choice" || field.kind === "comment" ? field.id : field.kind)}
-            {#if field.kind === "choice"}
+          {#each groups as group (group.kind === "choices" ? group.fields[0].id : group.field.kind === "comment" ? group.field.id : group.field.kind)}
+            {#if group.kind === "choices" && group.fields.length === 1}
+              {@const field = group.fields[0]}
               <fieldset class="fb-q-card">
                 <legend class="fb-q-title">
                   {fieldTitle(field)}
@@ -295,7 +298,39 @@
                   {/each}
                 </div>
               </fieldset>
-            {:else if field.kind === "comment"}
+            {:else if group.kind === "choices"}
+              <fieldset class="fb-q-card">
+                <legend class="fb-q-title">
+                  {fieldTitle(group.fields[0])}
+                </legend>
+                {#each group.fields as field (field.id)}
+                  <div class="fb-rate-row">
+                    {#if field.caption}
+                      <p class="fb-row-cap">{field.caption}</p>
+                    {/if}
+                    <div class="fb-answers">
+                      {#each field.labels as label, li (field.orders[li])}
+                        <label class="fb-opt">
+                          <input
+                            id={li === 0 ? `fb-choice-${field.id}` : undefined}
+                            type="radio"
+                            name={field.id}
+                            value={field.orders[li]}
+                            required={!readonly}
+                            disabled={readonly}
+                            checked={choices[field.id] === field.orders[li]}
+                            onchange={() =>
+                              pickChoice(field.id, field.orders[li])}
+                          />
+                          <span>{label}</span>
+                        </label>
+                      {/each}
+                    </div>
+                  </div>
+                {/each}
+              </fieldset>
+            {:else if group.field.kind === "comment"}
+              {@const field = group.field}
               <div class="fb-q-card">
                 <label class="fb-label" for={`fb-comment-${field.id}`}>
                   {fieldTitle(field)}
@@ -312,7 +347,8 @@
                   bind:value={comments[field.id]}
                   onblur={() => saveComment(field.id)}></textarea>
               </div>
-            {:else if field.kind === "subjects"}
+            {:else if group.kind === "field" && group.field.kind === "subjects"}
+              {@const field = group.field}
               <fieldset class="fb-q-card">
                 <legend class="fb-q-title">{fieldTitle(field)}</legend>
                 <div class="fb-checks">
@@ -337,7 +373,8 @@
                   {/each}
                 </div>
               </fieldset>
-            {:else if field.kind === "teacher"}
+            {:else if group.kind === "field" && group.field.kind === "teacher"}
+              {@const field = group.field}
               <div class="fb-q-card">
                 <label class="fb-label" for="fb-fav-teacher"
                   >{fieldTitle(field)}</label
@@ -572,6 +609,14 @@
     font-size: var(--font-label);
     font-weight: 500;
     color: var(--text-secondary);
+  }
+
+  .fb-rate-row + .fb-rate-row {
+    margin-top: 10px;
+  }
+
+  .fb-rate-row .fb-row-cap {
+    margin: 8px 0 6px;
   }
 
   .fb-answers {
