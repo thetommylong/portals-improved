@@ -7,6 +7,8 @@ import {
   groupFeedbackFields,
   hydrateFeedback,
   pageChoicesAnswered,
+  saveEach,
+  sharedChoice,
   unansweredChoiceIds,
 } from "./feedbackForm";
 
@@ -116,5 +118,49 @@ describe("feedback form helpers", () => {
       kind: "choices",
       fields: [{ id: "r-d" }],
     });
+  });
+
+  it("returns a shared rating only when every row matches", () => {
+    const rows: FeedbackChoiceField[] = [
+      {
+        kind: "choice",
+        id: "r-a",
+        prompt: "Prepared",
+        caption: "Subject A · Teacher A",
+        labels: ["1", "2", "3", "4", "5"],
+        orders: [1, 2, 3, 4, 5],
+        value: null,
+      },
+      {
+        kind: "choice",
+        id: "r-b",
+        prompt: "Prepared",
+        caption: "Subject A · Teacher B",
+        labels: ["1", "2", "3", "4", "5"],
+        orders: [1, 2, 3, 4, 5],
+        value: null,
+      },
+    ];
+    expect(sharedChoice(rows, { "r-a": 5, "r-b": 5 })).toBe(5);
+    expect(sharedChoice(rows, { "r-a": 5, "r-b": 4 })).toBeNull();
+    expect(sharedChoice(rows, { "r-a": 5 })).toBeNull();
+  });
+
+  it("saves rows one at a time and retries with backoff", async () => {
+    const sleeps: number[] = [];
+    let calls = 0;
+    const failed = await saveEach(
+      ["a", "b"],
+      async (item) => {
+        calls += 1;
+        if (item === "a" && calls < 3) throw new Error("busy");
+      },
+      async (ms) => {
+        sleeps.push(ms);
+      },
+    );
+    expect(failed).toEqual([]);
+    expect(calls).toBe(4);
+    expect(sleeps).toEqual([250, 500, 150]);
   });
 });

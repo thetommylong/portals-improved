@@ -7,6 +7,7 @@
   import { runtime } from "../../adapters/runtime.svelte";
   import type {
     FeedbackCampaign,
+    FeedbackChoiceField,
     FeedbackField,
     FeedbackForm,
   } from "../../types/portal";
@@ -19,6 +20,8 @@
     groupFeedbackFields,
     hydrateFeedback,
     pageChoicesAnswered,
+    saveEach,
+    sharedChoice,
     unansweredChoiceIds,
   } from "./feedbackForm";
 
@@ -52,6 +55,8 @@
   let formError = $state("");
   let pageHead = $state<HTMLElement>();
   let bodyEl = $state<HTMLElement>();
+  let bulkOn = $state<Record<string, boolean>>({});
+  let bulkQueue = Promise.resolve();
 
   const canMutate = $derived(
     !readonly && runtime.adapter.features.supportsMutations,
@@ -99,6 +104,63 @@
       choices = next;
       notify(t("toast.feedbackSendFailed"), "error");
     }
+  }
+
+  function toggleBulk(key: string): void {
+    bulkOn = { ...bulkOn, [key]: !bulkOn[key] };
+  }
+
+  function pickBulk(fields: FeedbackChoiceField[], answerOrder: number): void {
+    if (readonly) return;
+    const previous: Record<string, number | undefined> = {};
+    const next = { ...choices };
+    for (const field of fields) {
+      previous[field.id] = choices[field.id];
+      next[field.id] = answerOrder;
+    }
+    choices = next;
+    if (formError) formError = "";
+    if (!canMutate) return;
+    bulkQueue = bulkQueue
+      .then(async () => {
+        const failed = await saveEach(fields, (field) =>
+          runtime.adapter
+            .putFeedbackChoice(
+              userId,
+              campaign.feedbackId,
+              field.id,
+              answerOrder,
+            )
+            .then(() => undefined),
+        );
+        if (failed.length === 0) return;
+        const restored = { ...choices };
+        for (const field of failed) {
+          if (choices[field.id] !== answerOrder) continue;
+          const prev = previous[field.id];
+          if (prev) restored[field.id] = prev;
+          else delete restored[field.id];
+        }
+        choices = restored;
+        notify(t("toast.feedbackSendFailed"), "error");
+      })
+      .catch(() => undefined);
+  }
+
+  async function focusChoice(id: string): Promise<void> {
+    for (const item of form.pages) {
+      for (const group of groupFeedbackFields(item.fields)) {
+        if (
+          group.kind === "choices" &&
+          group.fields.some((field) => field.id === id) &&
+          bulkOn[group.fields[0].id]
+        ) {
+          bulkOn = { ...bulkOn, [group.fields[0].id]: false };
+          await tick();
+        }
+      }
+    }
+    document.getElementById(`fb-choice-${id}`)?.focus();
   }
 
   async function saveComment(rowId: string): Promise<void> {
@@ -178,12 +240,10 @@
       ),
     );
     if (pageWithGap >= 0 && pageWithGap !== pageIndex) {
-      void showPage(pageWithGap).then(() => {
-        document.getElementById(`fb-choice-${ids[0]}`)?.focus();
-      });
+      void showPage(pageWithGap).then(() => focusChoice(ids[0]));
       return;
     }
-    document.getElementById(`fb-choice-${ids[0]}`)?.focus();
+    void focusChoice(ids[0]);
   }
 
   async function finish(event: SubmitEvent): Promise<void> {
@@ -299,35 +359,77 @@
                 </div>
               </fieldset>
             {:else if group.kind === "choices"}
+              {@const bulkKey = group.fields[0].id}
               <fieldset class="fb-q-card">
                 <legend class="fb-q-title">
                   {fieldTitle(group.fields[0])}
                 </legend>
-                {#each group.fields as field (field.id)}
-                  <div class="fb-rate-row">
-                    {#if field.caption}
-                      <p class="fb-row-cap">{field.caption}</p>
-                    {/if}
-                    <div class="fb-answers">
-                      {#each field.labels as label, li (field.orders[li])}
-                        <label class="fb-opt">
-                          <input
-                            id={li === 0 ? `fb-choice-${field.id}` : undefined}
-                            type="radio"
-                            name={field.id}
-                            value={field.orders[li]}
-                            required={!readonly}
-                            disabled={readonly}
-                            checked={choices[field.id] === field.orders[li]}
-                            onchange={() =>
-                              pickChoice(field.id, field.orders[li])}
-                          />
-                          <span>{label}</span>
-                        </label>
-                      {/each}
-                    </div>
+                {#if !readonly}
+                  <button
+                    type="button"
+                    class="fb-bulk"
+                    aria-pressed={!!bulkOn[bulkKey]}
+                    aria-label={t("feedback.bulkAria", {
+                      prompt: fieldTitle(group.fields[0]),
+                    })}
+                    onclick={() => toggleBulk(bulkKey)}
+                  >
+                    {t("feedback.bulk")}
+                  </button>
+                {/if}
+                {#if bulkOn[bulkKey]}
+                  {@const lead = group.fields[0]}
+                  {@const selected = sharedChoice(group.fields, choices)}
+                  <p class="fb-row-cap">
+                    {t("feedback.bulkRows", { n: group.fields.length })}
+                  </p>
+                  <div class="fb-answers">
+                    {#each lead.labels as label, li (lead.orders[li])}
+                      <label class="fb-opt">
+                        <input
+                          id={li === 0 ? `fb-choice-${lead.id}` : undefined}
+                          type="radio"
+                          name={`bulk-${bulkKey}`}
+                          value={lead.orders[li]}
+                          required={!readonly}
+                          disabled={readonly}
+                          checked={selected === lead.orders[li]}
+                          onchange={() =>
+                            pickBulk(group.fields, lead.orders[li])}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    {/each}
                   </div>
-                {/each}
+                {:else}
+                  {#each group.fields as field (field.id)}
+                    <div class="fb-rate-row">
+                      {#if field.caption}
+                        <p class="fb-row-cap">{field.caption}</p>
+                      {/if}
+                      <div class="fb-answers">
+                        {#each field.labels as label, li (field.orders[li])}
+                          <label class="fb-opt">
+                            <input
+                              id={li === 0
+                                ? `fb-choice-${field.id}`
+                                : undefined}
+                              type="radio"
+                              name={field.id}
+                              value={field.orders[li]}
+                              required={!readonly}
+                              disabled={readonly}
+                              checked={choices[field.id] === field.orders[li]}
+                              onchange={() =>
+                                pickChoice(field.id, field.orders[li])}
+                            />
+                            <span>{label}</span>
+                          </label>
+                        {/each}
+                      </div>
+                    </div>
+                  {/each}
+                {/if}
               </fieldset>
             {:else if group.field.kind === "comment"}
               {@const field = group.field}
@@ -549,6 +651,7 @@
   }
 
   .fb-close-btn:focus-visible,
+  .fb-bulk:focus-visible,
   .fb-page-btn:focus-visible,
   .fb-dot:focus-visible,
   .fb-opt:has(input:focus-visible),
@@ -609,6 +712,25 @@
     font-size: var(--font-label);
     font-weight: 500;
     color: var(--text-secondary);
+  }
+
+  .fb-bulk {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--hit-control);
+    margin: 0 0 6px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--font-label);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .fb-bulk[aria-pressed="true"] {
+    color: var(--accent-strong);
   }
 
   .fb-rate-row + .fb-rate-row {

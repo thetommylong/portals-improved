@@ -93,3 +93,43 @@ export function unansweredChoiceIds(
   }
   return ids;
 }
+
+export function sharedChoice(
+  fields: FeedbackChoiceField[],
+  choices: Record<string, number>,
+): number | null {
+  const first = choices[fields[0]?.id];
+  if (!first) return null;
+  return fields.every((field) => choices[field.id] === first) ? first : null;
+}
+
+const BULK_GAP_MS = 150;
+const BULK_RETRIES = 3;
+const BULK_RETRY_MS = 250;
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function saveEach<T>(
+  items: T[],
+  save: (item: T) => Promise<void>,
+  sleep: (ms: number) => Promise<void> = wait,
+): Promise<T[]> {
+  const failed: T[] = [];
+  for (let index = 0; index < items.length; index++) {
+    if (index > 0) await sleep(BULK_GAP_MS);
+    let saved = false;
+    for (let attempt = 0; attempt <= BULK_RETRIES; attempt++) {
+      try {
+        await save(items[index]);
+        saved = true;
+        break;
+      } catch {
+        if (attempt < BULK_RETRIES) await sleep(BULK_RETRY_MS * 2 ** attempt);
+      }
+    }
+    if (!saved) failed.push(items[index]);
+  }
+  return failed;
+}
