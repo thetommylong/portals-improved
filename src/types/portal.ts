@@ -51,6 +51,7 @@ export interface FeedbackChoiceField {
   prompt: string;
   caption: string;
   labels: string[];
+  orders: number[];
   value: number | null;
 }
 

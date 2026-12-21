@@ -73,9 +73,8 @@
     return unansweredChoiceIds(pages, choices);
   }
 
-  async function pickChoice(rowId: string, label: string): Promise<void> {
+  async function pickChoice(rowId: string, answerOrder: number): Promise<void> {
     if (readonly) return;
-    const answerOrder = Number(label);
     const prev = choices[rowId];
     choices = { ...choices, [rowId]: answerOrder };
     if (formError) formError = "";
@@ -289,17 +288,17 @@
                   {/if}
                 </legend>
                 <div class="fb-answers">
-                  {#each field.labels as label, li (label)}
+                  {#each field.labels as label, li (field.orders[li])}
                     <label class="fb-opt">
                       <input
                         id={li === 0 ? `fb-choice-${field.id}` : undefined}
                         type="radio"
                         name={field.id}
-                        value={label}
+                        value={field.orders[li]}
                         required={!readonly}
                         disabled={readonly}
-                        checked={choices[field.id] === Number(label)}
-                        onchange={() => pickChoice(field.id, label)}
+                        checked={choices[field.id] === field.orders[li]}
+                        onchange={() => pickChoice(field.id, field.orders[li])}
                       />
                       {label}
                     </label>

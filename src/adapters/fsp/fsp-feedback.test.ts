@@ -219,6 +219,7 @@ describe("toFeedbackForm", () => {
         prompt: "Prepared",
         caption: "10A--Subject A · Teacher A",
         labels: ["1", "2", "3", "4", "5"],
+        orders: [1, 2, 3, 4, 5],
         value: null,
       },
     ]);
@@ -234,6 +235,57 @@ describe("toFeedbackForm", () => {
       kind: "teacher",
       teacherId: "",
       why: "",
+    });
+  });
+
+  it("shows answer6 as a leading 0 and keeps the saved order", () => {
+    const form = toFeedbackForm({
+      ...raw,
+      userFeedbackResults: [
+        {
+          segmentOfQuestion: {
+            segmentOfQuestionId: "s5",
+            content: "Services",
+            order: 5,
+          },
+          groupQuestionsInForms: [
+            {
+              questionAndAnswers: [
+                {
+                  question: {
+                    questionId: "q-svc",
+                    content: "Canteen",
+                    order: 1,
+                    type: "SINGLE_CHOICE",
+                    answer1: "1",
+                    answer2: "2",
+                    answer3: "3",
+                    answer4: "4",
+                    answer5: "5",
+                    answer6: "6",
+                    answers: ["1", "2", "3", "4", "5", "6"],
+                  },
+                  answers: [
+                    {
+                      id: "r-svc",
+                      objectName: "Canteen",
+                      objectId: "svc-1",
+                      forName: null,
+                      userChosen: 6,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+          note: "0 to 5",
+        },
+      ],
+    });
+    expect(form.pages[0].fields[0]).toMatchObject({
+      labels: ["0", "1", "2", "3", "4", "5"],
+      orders: [6, 1, 2, 3, 4, 5],
+      value: 6,
     });
   });
 });

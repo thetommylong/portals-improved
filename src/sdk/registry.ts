@@ -149,7 +149,7 @@ const TOOLS: ToolMeta[] = [
         name: "answerOrder",
         type: "number",
         required: true,
-        description: "selected scale label value",
+        description: "saved answer order from the choice field",
       },
     ],
     returnType: "unknown",

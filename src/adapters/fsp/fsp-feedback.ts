@@ -169,13 +169,15 @@ function toPage(
   for (const block of blocks) {
     const question = block.question;
     if (question.type === "SINGLE_CHOICE") {
+      const options = choiceOptions(question);
       for (const row of answerRows(block.answers)) {
         fields.push({
           kind: "choice",
           id: row.id,
           prompt: question.content,
           caption: caption(row),
-          labels: choiceLabels(question),
+          labels: options.map((option) => option.label),
+          orders: options.map((option) => option.order),
           value: row.userChosen && row.userChosen > 0 ? row.userChosen : null,
         });
       }
@@ -222,16 +224,33 @@ function answerRows(answers: Array<RawAnswerRow | null> | undefined) {
   return (answers ?? []).filter((row): row is RawAnswerRow => row != null);
 }
 
-function choiceLabels(question: RawQuestion): string[] {
-  if (question.answers?.length) return question.answers;
-  return [
+function choiceOptions(
+  question: RawQuestion,
+): Array<{ label: string; order: number }> {
+  const rated = [
     question.answer1,
     question.answer2,
     question.answer3,
     question.answer4,
     question.answer5,
-    question.answer6,
-  ].filter((label): label is string => !!label);
+  ];
+  const options: Array<{ label: string; order: number }> = [];
+  // Official form shows answer6 as a leading 0 and saves that click as 6.
+  if (question.answer6) options.push({ label: "0", order: 6 });
+  rated.forEach((label, index) => {
+    if (label) options.push({ label, order: index + 1 });
+  });
+  if (options.length) return options;
+  const fallback = (question.answers ?? [])
+    .filter((label): label is string => !!label)
+    .map((label, index) => ({
+      label: index === 5 ? "0" : label,
+      order: index + 1,
+    }));
+  const unused = fallback.find((option) => option.order === 6);
+  return unused
+    ? [unused, ...fallback.filter((option) => option.order !== 6)]
+    : fallback;
 }
 
 function caption(row: RawAnswerRow): string {

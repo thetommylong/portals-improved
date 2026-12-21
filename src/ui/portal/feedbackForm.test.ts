@@ -18,6 +18,7 @@ const form: FeedbackForm = {
           prompt: "Care",
           caption: "10A",
           labels: ["1", "2", "3", "4", "5"],
+          orders: [1, 2, 3, 4, 5],
           value: null,
         },
         {
