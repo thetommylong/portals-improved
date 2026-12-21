@@ -87,7 +87,7 @@ const TOOLS: ToolMeta[] = [
   },
   {
     name: "getFeedbackStatus",
-    description: "Check whether a student still owes course feedback",
+    description: "List a student's pending and submitted feedback campaigns",
     category: "feedback",
     read: true,
     params: [
@@ -98,89 +98,88 @@ const TOOLS: ToolMeta[] = [
         description: "student ID",
       },
     ],
-    returnType: "FeedbackStatus",
+    returnType: "FeedbackList",
   },
   {
-    name: "getUnfinishedFeedbacks",
-    description:
-      "Fetch a student's unfinished course-feedback records for a term",
+    name: "getFeedbackForm",
+    description: "Fetch a feedback campaign form as pages of fields",
     category: "feedback",
     read: true,
     params: [
       {
-        name: "termId",
+        name: "userId",
         type: "string",
         required: true,
-        description: "term ID (UUID)",
+        description: "student or user ID",
       },
       {
-        name: "studentId",
+        name: "feedbackId",
         type: "string",
         required: true,
-        description: "student ID",
+        description: "feedback campaign ID",
       },
     ],
-    returnType: "StudentFeedbackLecturerResult[]",
+    returnType: "FeedbackForm",
   },
   {
-    name: "updateFeedbackAnswer",
-    description: "Submit an updated answer for a feedback question",
+    name: "putFeedbackChoice",
+    description: "Save one rating on a feedback form",
     category: "feedback",
     read: false,
     params: [
       {
-        name: "feedbackLecturerId",
+        name: "userId",
         type: "string",
         required: true,
-        description: "feedback lecturer record ID",
+        description: "student or user ID",
       },
       {
-        name: "studentId",
+        name: "feedbackId",
         type: "string",
         required: true,
-        description: "student ID",
+        description: "feedback campaign ID",
       },
       {
-        name: "feedbackQuestionId",
+        name: "rowId",
         type: "string",
         required: true,
-        description: "question ID",
+        description: "choice field id from getFeedbackForm",
       },
       {
-        name: "feedbackAnswerId",
-        type: "string",
+        name: "answerOrder",
+        type: "number",
         required: true,
-        description: "selected answer ID",
+        description: "saved answer order from the choice field",
       },
     ],
     returnType: "unknown",
   },
   {
-    name: "updateFeedbackComment",
-    description: "Submit a free-text comment for a feedback slot (1 or 2)",
+    name: "putFeedbackComment",
+    description: "Save a free-text comment on a feedback form",
     category: "feedback",
     read: false,
     params: [
       {
-        name: "slot",
-        type: "number",
-        required: true,
-        description: "feedback slot (1 or 2)",
-      },
-      {
-        name: "feedbackLecturerId",
+        name: "userId",
         type: "string",
         required: true,
-        description: "feedback lecturer record ID",
+        description: "student or user ID",
       },
       {
-        name: "studentId",
+        name: "feedbackId",
         type: "string",
         required: true,
-        description: "student ID",
+        description: "feedback campaign ID",
       },
       {
-        name: "comment",
+        name: "rowId",
+        type: "string",
+        required: true,
+        description: "comment field id from getFeedbackForm",
+      },
+      {
+        name: "answerComment",
         type: "string",
         required: true,
         description: "comment text",
@@ -189,28 +188,82 @@ const TOOLS: ToolMeta[] = [
     returnType: "unknown",
   },
   {
-    name: "updateFeedbackStatus",
-    description: "Mark a feedback record as completed",
+    name: "putFavoriteSubjects",
+    description: "Save favorite subjects on a feedback form",
     category: "feedback",
     read: false,
     params: [
       {
-        name: "feedbackLecturerId",
+        name: "userId",
         type: "string",
         required: true,
-        description: "feedback lecturer record ID",
+        description: "student or user ID",
       },
       {
-        name: "studentId",
+        name: "feedbackId",
         type: "string",
         required: true,
-        description: "student ID",
+        description: "feedback campaign ID",
       },
       {
-        name: "status",
-        type: "boolean",
+        name: "subjectIds",
+        type: "array",
         required: true,
-        description: "true to mark completed",
+        description: "selected subject ids",
+      },
+    ],
+    returnType: "unknown",
+  },
+  {
+    name: "putFavoriteTeacher",
+    description: "Save the favorite teacher on a feedback form",
+    category: "feedback",
+    read: false,
+    params: [
+      {
+        name: "userId",
+        type: "string",
+        required: true,
+        description: "student or user ID",
+      },
+      {
+        name: "feedbackId",
+        type: "string",
+        required: true,
+        description: "feedback campaign ID",
+      },
+      {
+        name: "teacherId",
+        type: "string",
+        required: true,
+        description: "teacher id, or empty to clear",
+      },
+      {
+        name: "why",
+        type: "string",
+        required: true,
+        description: "reason text",
+      },
+    ],
+    returnType: "unknown",
+  },
+  {
+    name: "finishFeedback",
+    description: "Submit a completed feedback campaign",
+    category: "feedback",
+    read: false,
+    params: [
+      {
+        name: "userId",
+        type: "string",
+        required: true,
+        description: "student or user ID",
+      },
+      {
+        name: "feedbackId",
+        type: "string",
+        required: true,
+        description: "feedback campaign ID",
       },
     ],
     returnType: "unknown",
@@ -1043,30 +1096,43 @@ export function callApiFunction(
       return activeAdapter().getTermsByCampus(args.campusId as string);
     case "getFeedbackStatus":
       return activeAdapter().getFeedbackStatus(args.studentId as string);
-    case "getUnfinishedFeedbacks":
-      return activeAdapter().getUnfinishedFeedbacks(
-        args.termId as string,
-        args.studentId as string,
+    case "getFeedbackForm":
+      return activeAdapter().getFeedbackForm(
+        args.userId as string,
+        args.feedbackId as string,
       );
-    case "updateFeedbackAnswer":
-      return activeAdapter().updateFeedbackAnswer({
-        feedbackLecturerId: args.feedbackLecturerId as string,
-        studentId: args.studentId as string,
-        feedbackQuestionId: args.feedbackQuestionId as string,
-        feedbackAnswerId: args.feedbackAnswerId as string,
-      });
-    case "updateFeedbackComment":
-      return activeAdapter().updateFeedbackComment(args.slot as 1 | 2, {
-        feedbackLecturerId: args.feedbackLecturerId as string,
-        studentId: args.studentId as string,
-        comment: args.comment as string,
-      });
-    case "updateFeedbackStatus":
-      return activeAdapter().updateFeedbackStatus({
-        feedbackLecturerId: args.feedbackLecturerId as string,
-        studentId: args.studentId as string,
-        status: args.status as boolean,
-      });
+    case "putFeedbackChoice":
+      return activeAdapter().putFeedbackChoice(
+        args.userId as string,
+        args.feedbackId as string,
+        args.rowId as string,
+        args.answerOrder as number,
+      );
+    case "putFeedbackComment":
+      return activeAdapter().putFeedbackComment(
+        args.userId as string,
+        args.feedbackId as string,
+        args.rowId as string,
+        args.answerComment as string,
+      );
+    case "putFavoriteSubjects":
+      return activeAdapter().putFavoriteSubjects(
+        args.userId as string,
+        args.feedbackId as string,
+        args.subjectIds as string[],
+      );
+    case "putFavoriteTeacher":
+      return activeAdapter().putFavoriteTeacher(
+        args.userId as string,
+        args.feedbackId as string,
+        args.teacherId as string,
+        args.why as string,
+      );
+    case "finishFeedback":
+      return activeAdapter().finishFeedback(
+        args.userId as string,
+        args.feedbackId as string,
+      );
     case "getStudentHomeWorks":
       return activeAdapter().getStudentHomeWorks(
         args.studentId as string,

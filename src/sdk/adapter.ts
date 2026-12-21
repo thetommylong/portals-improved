@@ -3,12 +3,9 @@
 
 import type {
   Term,
-  FeedbackStatus,
-  FeedbackAnswerUpdate,
-  FeedbackCommentUpdate,
-  FeedbackStatusUpdate,
+  FeedbackList,
+  FeedbackForm,
   Course,
-  StudentFeedbackLecturerResult,
   StudentHomeWork,
   BlockMarkPeriod,
   MainClass,
@@ -86,17 +83,32 @@ export interface PortalAdapter {
   getDefaultTerm(campusId: string): Promise<Term>;
   getTermsByCampus(campusId: string): Promise<Term[]>;
 
-  getFeedbackStatus(studentId: string): Promise<FeedbackStatus>;
-  getUnfinishedFeedbacks(
-    termId: string,
-    studentId: string,
-  ): Promise<StudentFeedbackLecturerResult[]>;
-  updateFeedbackAnswer(payload: FeedbackAnswerUpdate): Promise<unknown>;
-  updateFeedbackComment(
-    slot: 1 | 2,
-    payload: FeedbackCommentUpdate,
+  getFeedbackStatus(studentId: string): Promise<FeedbackList>;
+  getFeedbackForm(userId: string, feedbackId: string): Promise<FeedbackForm>;
+  putFeedbackChoice(
+    userId: string,
+    feedbackId: string,
+    rowId: string,
+    answerOrder: number,
   ): Promise<unknown>;
-  updateFeedbackStatus(payload: FeedbackStatusUpdate): Promise<unknown>;
+  putFeedbackComment(
+    userId: string,
+    feedbackId: string,
+    rowId: string,
+    answerComment: string,
+  ): Promise<unknown>;
+  putFavoriteSubjects(
+    userId: string,
+    feedbackId: string,
+    subjectIds: string[],
+  ): Promise<unknown>;
+  putFavoriteTeacher(
+    userId: string,
+    feedbackId: string,
+    teacherId: string,
+    why: string,
+  ): Promise<unknown>;
+  finishFeedback(userId: string, feedbackId: string): Promise<unknown>;
 
   getStudentHomeWorks(
     studentId: string,

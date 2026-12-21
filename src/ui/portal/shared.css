@@ -23,6 +23,7 @@
   --hit-nav: 36px;
   --hit-close: 28px;
   --hit-step: 30px;
+  --hit-control: 32px;
   --hit-dot: 24px;
   --hit-dot-pad: 0px;
   /* Fallbacks before applyTheme(); theme overwrites on boot. */
@@ -40,6 +41,7 @@
     --hit-nav: 44px;
     --hit-close: 44px;
     --hit-step: 44px;
+    --hit-control: 44px;
     --hit-dot: 44px;
     --hit-dot-pad: 10px;
   }
@@ -50,6 +52,7 @@
   --hit-nav: 44px;
   --hit-close: 44px;
   --hit-step: 44px;
+  --hit-control: 44px;
   --hit-dot: 44px;
   --hit-dot-pad: 10px;
 }

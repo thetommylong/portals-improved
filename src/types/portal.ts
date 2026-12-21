@@ -22,65 +22,77 @@ export interface Term {
   logs: unknown;
 }
 
-export interface FeedbackQuestion {
-  feedbackQuestionId: string;
-  content?: string;
-  order?: number;
-}
-
-export interface FeedbackAnswer {
-  feedbackAnswerId: string;
-  content?: string;
-  order?: number;
-}
-
-export interface FeedbackQuestionResponse {
-  feedbackQuestion: FeedbackQuestion;
-  feedbackAnswers?: FeedbackAnswer[];
-}
-
-export interface StudentFeedbackLecturerResult {
-  feedbackLecturerId: string;
-  className: string;
-  lecturerName: string;
-  lecturerUsername: string;
-  subjectName: string;
-  studentId: string;
-  status: boolean;
+export interface FeedbackCampaign {
+  feedbackId: string;
+  name: string;
+  code: string;
+  startDate: string;
+  endDate: string;
   description: string;
-  comment1: string;
-  comment2: string;
+  isGPA: boolean;
+  is2024: boolean;
   termId: string;
-  chosenAnswers?: Record<string, string>;
-  questions?: FeedbackQuestionResponse[];
-  templateString?: string | null;
-  html?: string | null;
+  formId: string;
 }
 
-export interface FeedbackStatus {
-  unDoneFeedbacks: StudentFeedbackLecturerResult[];
-  feedbacks: StudentFeedbackLecturerResult[];
-  hasFeedback: boolean;
-  hasFavoriteSubjects: boolean;
+export interface FeedbackList {
+  pending: FeedbackCampaign[];
+  submitted: FeedbackCampaign[];
 }
 
-export interface FeedbackAnswerUpdate {
-  feedbackLecturerId: string;
-  studentId: string;
-  feedbackQuestionId: string;
-  feedbackAnswerId: string;
+export interface FeedbackOption {
+  id: string;
+  name: string;
 }
 
-export interface FeedbackCommentUpdate {
-  feedbackLecturerId: string;
-  studentId: string;
-  comment: string;
+export interface FeedbackChoiceField {
+  kind: "choice";
+  id: string;
+  prompt: string;
+  caption: string;
+  labels: string[];
+  orders: number[];
+  value: number | null;
 }
 
-export interface FeedbackStatusUpdate {
-  feedbackLecturerId: string;
-  studentId: string;
-  status: boolean;
+export interface FeedbackCommentField {
+  kind: "comment";
+  id: string;
+  prompt: string;
+  caption: string;
+  value: string;
+}
+
+export interface FeedbackSubjectsField {
+  kind: "subjects";
+  prompt: string;
+  options: FeedbackOption[];
+  selectedIds: string[];
+}
+
+export interface FeedbackTeacherField {
+  kind: "teacher";
+  prompt: string;
+  options: FeedbackOption[];
+  teacherId: string;
+  why: string;
+}
+
+export type FeedbackField =
+  | FeedbackChoiceField
+  | FeedbackCommentField
+  | FeedbackSubjectsField
+  | FeedbackTeacherField;
+
+export interface FeedbackPage {
+  id: string;
+  title: string;
+  note: string;
+  fields: FeedbackField[];
+}
+
+export interface FeedbackForm {
+  pages: FeedbackPage[];
 }
 
 export interface StudentHomeWork {
