@@ -30,6 +30,15 @@ export function hydrateFeedback(form: FeedbackForm): {
   return { choices, comments, subjectIds, teacherId, why };
 }
 
+export function pageChoicesAnswered(
+  page: FeedbackPage,
+  choices: Record<string, number>,
+): boolean {
+  return page.fields.every(
+    (field) => field.kind !== "choice" || !!choices[field.id],
+  );
+}
+
 export function unansweredChoiceIds(
   pages: FeedbackPage[],
   choices: Record<string, number>,

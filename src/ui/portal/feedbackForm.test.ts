@@ -3,7 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { FeedbackForm } from "../../types/portal";
-import { hydrateFeedback, unansweredChoiceIds } from "./feedbackForm";
+import {
+  hydrateFeedback,
+  pageChoicesAnswered,
+  unansweredChoiceIds,
+} from "./feedbackForm";
 
 const form: FeedbackForm = {
   pages: [
@@ -64,5 +68,11 @@ describe("feedback form helpers", () => {
     });
     expect(unansweredChoiceIds(form.pages, {})).toEqual(["r1"]);
     expect(unansweredChoiceIds(form.pages, { r1: 5 })).toEqual([]);
+  });
+
+  it("marks a page answered only when every scale question has a choice", () => {
+    expect(pageChoicesAnswered(form.pages[0], {})).toBe(false);
+    expect(pageChoicesAnswered(form.pages[0], { r1: 6 })).toBe(true);
+    expect(pageChoicesAnswered(form.pages[1], {})).toBe(true);
   });
 });

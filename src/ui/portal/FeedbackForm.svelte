@@ -15,7 +15,11 @@
   import Icon from "../Icon.svelte";
   import { blockCancel, dismissBackdrop, modalDialog } from "./overlayFocus";
   import { scalePop } from "./popTransition";
-  import { hydrateFeedback, unansweredChoiceIds } from "./feedbackForm";
+  import {
+    hydrateFeedback,
+    pageChoicesAnswered,
+    unansweredChoiceIds,
+  } from "./feedbackForm";
 
   let {
     userId,
@@ -180,24 +184,10 @@
     document.getElementById(`fb-choice-${ids[0]}`)?.focus();
   }
 
-  async function goNext(): Promise<void> {
-    if (!page) return;
-    if (readonly) {
-      await showPage(pageIndex + 1);
-      return;
-    }
-    const missing = missingIds([page]);
-    if (missing.length > 0) {
-      rejectMissing(missing);
-      return;
-    }
-    await showPage(pageIndex + 1);
-  }
-
   async function finish(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (!lastPage) {
-      await goNext();
+      await showPage(pageIndex + 1);
       return;
     }
     if (readonly) {
@@ -300,7 +290,7 @@
                         checked={choices[field.id] === field.orders[li]}
                         onchange={() => pickChoice(field.id, field.orders[li])}
                       />
-                      {label}
+                      <span>{label}</span>
                     </label>
                   {/each}
                 </div>
@@ -337,7 +327,12 @@
                         onchange={(e) =>
                           toggleSubject(subject.id, e.currentTarget.checked)}
                       />
-                      {subject.name}
+                      <span class="fb-check-box" aria-hidden="true">
+                        {#if subjectIds.includes(subject.id)}
+                          <Icon name="check" size={16} />
+                        {/if}
+                      </span>
+                      <span>{subject.name}</span>
                     </label>
                   {/each}
                 </div>
@@ -383,35 +378,72 @@
       {/if}
     </div>
     <footer class="fb-actions">
-      {#if pageIndex > 0}
+      <div class="fb-pager">
         <button
-          class="btn-secondary"
+          class="fb-page-btn"
           type="button"
+          aria-label={t("feedback.back")}
           enterkeyhint="previous"
+          disabled={pageIndex === 0 || submitting}
           onclick={() => showPage(pageIndex - 1)}
-          disabled={submitting}>{t("feedback.back")}</button
         >
-      {/if}
-      <button
-        class="btn-primary"
-        type="submit"
-        enterkeyhint={lastPage ? "done" : "next"}
-        disabled={submitting}
-        >{submitting
-          ? t("feedback.submitting")
-          : lastPage
-            ? readonly
-              ? t("feedback.close")
-              : t("feedback.submit")
-            : t("feedback.next")}</button
-      >
-      {#if !readonly}
+          <Icon name="arrow_upward" size={20} class="fb-arrow-prev" />
+        </button>
+        <nav class="fb-pages" aria-label={t("feedback.pages")}>
+          <ol>
+            {#each form.pages as item, i (item.id)}
+              {@const answered = pageChoicesAnswered(item, choices)}
+              <li>
+                <button
+                  class="fb-dot"
+                  class:answered
+                  type="button"
+                  aria-current={i === pageIndex ? "step" : undefined}
+                  aria-label={answered
+                    ? t("feedback.pageDone", { n: i + 1 })
+                    : t("feedback.page", { n: i + 1 })}
+                  disabled={submitting}
+                  onclick={() => showPage(i)}
+                ></button>
+              </li>
+            {/each}
+          </ol>
+        </nav>
         <button
-          class="btn-secondary"
+          class="fb-page-btn"
           type="button"
-          onclick={onClose}
-          disabled={submitting}>{t("feedback.cancel")}</button
+          aria-label={t("feedback.next")}
+          enterkeyhint="next"
+          disabled={lastPage || submitting}
+          onclick={() => showPage(pageIndex + 1)}
         >
+          <Icon name="arrow_upward" size={20} class="fb-arrow-next" />
+        </button>
+      </div>
+      {#if lastPage || !readonly}
+        <div class="fb-commit">
+          {#if lastPage}
+            <button
+              class="btn-primary"
+              type="submit"
+              enterkeyhint="done"
+              disabled={submitting}
+              >{submitting
+                ? t("feedback.submitting")
+                : readonly
+                  ? t("feedback.close")
+                  : t("feedback.submit")}</button
+            >
+          {/if}
+          {#if !readonly}
+            <button
+              class="btn-secondary"
+              type="button"
+              onclick={onClose}
+              disabled={submitting}>{t("feedback.cancel")}</button
+            >
+          {/if}
+        </div>
       {/if}
     </footer>
   </form>
@@ -419,6 +451,9 @@
 
 <style>
   .fb-dialog:modal {
+    display: flex;
+    flex-direction: column;
+    container-type: inline-size;
     border: none;
     border-radius: 12px;
     padding: 14px 16px;
@@ -441,18 +476,21 @@
 
   .fb-dialog-head {
     margin-bottom: 10px;
+    flex-shrink: 0;
   }
 
   .fb-form {
     display: flex;
     flex-direction: column;
+    flex: 1;
     min-height: 0;
   }
 
   .fb-dialog-body {
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    max-height: calc(86vh - 130px);
   }
 
   .fb-close-btn {
@@ -474,8 +512,10 @@
   }
 
   .fb-close-btn:focus-visible,
-  .fb-opt:focus-within,
-  .fb-check:focus-within,
+  .fb-page-btn:focus-visible,
+  .fb-dot:focus-visible,
+  .fb-opt:has(input:focus-visible),
+  .fb-check:has(input:focus-visible),
   .btn-primary:focus-visible,
   .btn-secondary:focus-visible,
   .fb-select:focus-visible,
@@ -534,22 +574,80 @@
     color: var(--text-secondary);
   }
 
-  .fb-answers,
-  .fb-checks {
+  .fb-answers {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 10px;
+    gap: 8px;
+  }
+
+  .fb-checks {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  @container (min-width: 32rem) {
+    .fb-checks {
+      grid-template-columns: 1fr 1fr;
+    }
   }
 
   .fb-opt,
   .fb-check {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
     min-height: var(--hit-control);
-    font-size: var(--font-label);
+    font-size: var(--font-body);
     color: var(--text);
     cursor: pointer;
+  }
+
+  .fb-opt {
+    justify-content: center;
+    min-width: var(--hit-control);
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control, 8px);
+    background: var(--surface-raised);
+    font-weight: 600;
+  }
+
+  .fb-opt:has(input:checked) {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+    color: var(--base);
+    font-weight: 700;
+  }
+
+  .fb-check {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-control, 8px);
+    background: var(--surface-raised);
+  }
+
+  .fb-check:has(input:checked) {
+    border-color: var(--accent-strong);
+  }
+
+  .fb-check-box {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    color: var(--base);
+    background: var(--surface-base);
+  }
+
+  .fb-check:has(input:checked) .fb-check-box {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
   }
 
   .fb-opt:has(input:disabled),
@@ -559,25 +657,34 @@
 
   .fb-opt input,
   .fb-check input {
-    accent-color: var(--accent);
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    white-space: nowrap;
   }
 
   .fb-select,
   .fb-textarea {
     width: 100%;
     margin-bottom: 8px;
-    padding: 6px 8px;
+    padding: 8px 10px;
+    min-height: var(--hit-control);
     font-family: "Google Sans Flex", system-ui, sans-serif;
     font-size: var(--font-body);
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-control, 8px);
     background: var(--surface-base);
     color: var(--text);
   }
 
   .fb-textarea {
     resize: vertical;
-    min-height: 36px;
+    min-height: 72px;
   }
 
   .fb-error {
@@ -588,16 +695,92 @@
 
   .fb-actions {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 8px;
     margin-top: 10px;
+    flex-shrink: 0;
+  }
+
+  .fb-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .fb-page-btn {
+    display: inline-grid;
+    place-items: center;
+    width: var(--hit-control);
+    height: var(--hit-control);
+    padding: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-control, 8px);
+    background: var(--surface-raised);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .fb-page-btn:disabled,
+  .fb-dot:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .fb-page-btn :global(.fb-arrow-prev) {
+    rotate: -90deg;
+  }
+
+  .fb-page-btn :global(.fb-arrow-next) {
+    rotate: 90deg;
+  }
+
+  .fb-pages ol {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fb-dot {
+    display: block;
+    width: var(--hit-dot);
+    height: var(--hit-dot);
+    padding: 0;
+    border: 2px solid var(--text-secondary);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .fb-dot.answered {
+    background: var(--text-secondary);
+  }
+
+  .fb-dot[aria-current="step"] {
+    border-color: var(--accent-strong);
+    box-shadow: inset 0 0 0 2px var(--base);
+  }
+
+  .fb-dot.answered[aria-current="step"] {
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
+  }
+
+  .fb-commit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .btn-primary,
   .btn-secondary {
     flex: 1;
+    min-height: var(--hit-control);
     padding: 8px 16px;
-    border-radius: 8px;
+    border-radius: var(--radius-control, 8px);
     font-size: var(--font-body);
     font-weight: 500;
     cursor: pointer;
@@ -619,5 +802,25 @@
     background: var(--surface-base);
     color: var(--text);
     border: 1px solid var(--border-subtle);
+  }
+
+  @media (max-width: 768px) {
+    .fb-dialog:modal {
+      width: 100vw;
+      max-width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      margin: 0;
+      border-radius: 0;
+      padding: max(12px, env(safe-area-inset-top)) 12px
+        max(12px, env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (pointer: coarse) {
+    .fb-select,
+    .fb-textarea {
+      font-size: 16px;
+    }
   }
 </style>
