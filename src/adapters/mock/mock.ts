@@ -3,12 +3,9 @@
 
 import type {
   Term,
-  FeedbackStatus,
-  FeedbackAnswerUpdate,
-  FeedbackCommentUpdate,
-  FeedbackStatusUpdate,
+  FeedbackList,
+  FeedbackForm,
   Course,
-  StudentFeedbackLecturerResult,
   StudentHomeWork,
   BlockMarkPeriod,
   MainClass,
@@ -163,28 +160,31 @@ export class MockAdapter implements PortalAdapter {
     return Promise.resolve([term()]);
   }
 
-  getFeedbackStatus(): Promise<FeedbackStatus> {
-    return Promise.resolve({
-      unDoneFeedbacks: [],
-      feedbacks: [],
-      hasFeedback: false,
-      hasFavoriteSubjects: false,
-    });
+  getFeedbackStatus(): Promise<FeedbackList> {
+    return Promise.resolve({ pending: [], submitted: [] });
   }
 
-  getUnfinishedFeedbacks(): Promise<StudentFeedbackLecturerResult[]> {
-    return Promise.resolve([]);
+  getFeedbackForm(): Promise<FeedbackForm> {
+    return Promise.reject(new Error("mock has no feedback forms"));
   }
 
-  updateFeedbackAnswer(_: FeedbackAnswerUpdate): Promise<unknown> {
+  putFeedbackChoice(): Promise<unknown> {
     return Promise.resolve(null);
   }
 
-  updateFeedbackComment(_: 1 | 2, __: FeedbackCommentUpdate): Promise<unknown> {
+  putFeedbackComment(): Promise<unknown> {
     return Promise.resolve(null);
   }
 
-  updateFeedbackStatus(_: FeedbackStatusUpdate): Promise<unknown> {
+  putFavoriteSubjects(): Promise<unknown> {
+    return Promise.resolve(null);
+  }
+
+  putFavoriteTeacher(): Promise<unknown> {
+    return Promise.resolve(null);
+  }
+
+  finishFeedback(): Promise<unknown> {
     return Promise.resolve(null);
   }
 

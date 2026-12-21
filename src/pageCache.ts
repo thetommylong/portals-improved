@@ -14,6 +14,7 @@ const STUDENT_CACHE_KINDS = new Set([
   "clubs",
   "standing",
   "feedback",
+  "feedback2024",
 ]);
 
 export function pageCacheKey(kind: string, ...parts: string[]): string {

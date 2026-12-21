@@ -33,11 +33,11 @@ describe("validateArgs collection and numeric caps", () => {
     ).toBeNull();
 
     expect(
-      validateArgs("updateFeedbackComment", {
-        slot: 1,
-        feedbackLecturerId: "fl-1",
-        studentId: "s-1",
-        comment: "ok",
+      validateArgs("putFeedbackChoice", {
+        userId: "u-1",
+        feedbackId: "f-1",
+        rowId: "r-1",
+        answerOrder: 5,
       }),
     ).toBeNull();
   });
@@ -52,32 +52,32 @@ describe("validateArgs collection and numeric caps", () => {
 
   it("rejects non-finite numbers", () => {
     expect(
-      validateArgs("updateFeedbackComment", {
-        slot: Number.NaN,
-        feedbackLecturerId: "fl-1",
-        studentId: "s-1",
-        comment: "ok",
+      validateArgs("putFeedbackChoice", {
+        userId: "u-1",
+        feedbackId: "f-1",
+        rowId: "r-1",
+        answerOrder: Number.NaN,
       }),
-    ).toBe("Invalid value for slot: expected a finite number");
+    ).toBe("Invalid value for answerOrder: expected a finite number");
 
     expect(
-      validateArgs("updateFeedbackComment", {
-        slot: Number.POSITIVE_INFINITY,
-        feedbackLecturerId: "fl-1",
-        studentId: "s-1",
-        comment: "ok",
+      validateArgs("putFeedbackChoice", {
+        userId: "u-1",
+        feedbackId: "f-1",
+        rowId: "r-1",
+        answerOrder: Number.POSITIVE_INFINITY,
       }),
-    ).toBe("Invalid value for slot: expected a finite number");
+    ).toBe("Invalid value for answerOrder: expected a finite number");
   });
 
   it("rejects numbers beyond safe absolute bounds", () => {
     expect(
-      validateArgs("updateFeedbackComment", {
-        slot: MAX_NUMBER_ABS + 1,
-        feedbackLecturerId: "fl-1",
-        studentId: "s-1",
-        comment: "ok",
+      validateArgs("putFeedbackChoice", {
+        userId: "u-1",
+        feedbackId: "f-1",
+        rowId: "r-1",
+        answerOrder: MAX_NUMBER_ABS + 1,
       }),
-    ).toBe("Invalid value for slot: number exceeds safe bounds");
+    ).toBe("Invalid value for answerOrder: number exceeds safe bounds");
   });
 });

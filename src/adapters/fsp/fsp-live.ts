@@ -3,12 +3,9 @@
 
 import type {
   Term,
-  FeedbackStatus,
-  FeedbackAnswerUpdate,
-  FeedbackCommentUpdate,
-  FeedbackStatusUpdate,
+  FeedbackList,
+  FeedbackForm,
   Course,
-  StudentFeedbackLecturerResult,
   StudentHomeWork,
   BlockMarkPeriod,
   MainClass,
@@ -54,8 +51,27 @@ import {
 } from "./fsp-reauth-popup";
 import { cachedStudentIdFromPageCache } from "../../pageCache";
 import { pathSegment } from "../path-segment";
+import {
+  choicePayload,
+  commentPayload,
+  favoriteSubjectsPayload,
+  favoriteTeacherPayload,
+  splitFeedbackStatus,
+  toFeedbackForm,
+  type RawFeedbackForm,
+  type RawFeedbackStatus,
+} from "./fsp-feedback";
 
 const BASE = "https://api.fpt.edu.vn/fsp/api";
+
+/** shortcut: campaign path year is 2024; upgrade when a later campaign path appears. */
+function feedback2024Path(
+  userId: string,
+  feedbackId: string,
+  tail: string,
+): string {
+  return `${BASE}/feedback-service/2024/user-result/${pathSegment(userId)}/${pathSegment(feedbackId)}/${tail}`;
+}
 const DEFAULT_REAUTH_TIMEOUT_MS = 120_000;
 
 const FEATURES: AdapterFeatures = {
@@ -265,6 +281,7 @@ export class FspLiveAdapter implements PortalAdapter {
   readonly features = FEATURES;
 
   private eduNextLiteCampusCode: string | null = null;
+  private feedbackForms = new Map<string, RawFeedbackForm>();
 
   /**
    * Resolve a user id for shell boot. Expired / missing tokens still count when
@@ -479,46 +496,108 @@ export class FspLiveAdapter implements PortalAdapter {
 
   // --- Feedback ---
 
-  getFeedbackStatus(studentId: string): Promise<FeedbackStatus> {
-    return portalFetch<FeedbackStatus>(
+  async getFeedbackStatus(studentId: string): Promise<FeedbackList> {
+    const raw = await portalFetch<RawFeedbackStatus>(
       `${BASE}/feedback-service/feedbacks/students/${pathSegment(studentId)}/has-feedback`,
     );
+    return splitFeedbackStatus(raw);
   }
 
-  getUnfinishedFeedbacks(
-    termId: string,
-    studentId: string,
-  ): Promise<StudentFeedbackLecturerResult[]> {
-    return portalFetch(
-      `${BASE}/feedback-service/feedbacks/students/${pathSegment(termId)}/${pathSegment(studentId)}/un-finished`,
-    );
+  async getFeedbackForm(
+    userId: string,
+    feedbackId: string,
+  ): Promise<FeedbackForm> {
+    const raw = await this.loadFeedbackForm(userId, feedbackId);
+    return toFeedbackForm(raw);
   }
 
-  updateFeedbackAnswer(payload: FeedbackAnswerUpdate): Promise<unknown> {
-    return portalFetch(
-      `${BASE}/feedback-service/feedbacks/students/update-answer`,
-      "POST",
-      payload,
-    );
-  }
-
-  updateFeedbackComment(
-    slot: 1 | 2,
-    payload: FeedbackCommentUpdate,
+  async putFeedbackChoice(
+    userId: string,
+    feedbackId: string,
+    rowId: string,
+    answerOrder: number,
   ): Promise<unknown> {
+    const raw = await this.cachedFeedbackForm(userId, feedbackId);
     return portalFetch(
-      `${BASE}/feedback-service/feedbacks/students/update-comment${slot}`,
-      "POST",
-      payload,
+      feedback2024Path(userId, feedbackId, "single-choice"),
+      "PUT",
+      choicePayload(raw, userId, feedbackId, rowId, answerOrder),
     );
   }
 
-  updateFeedbackStatus(payload: FeedbackStatusUpdate): Promise<unknown> {
+  async putFeedbackComment(
+    userId: string,
+    feedbackId: string,
+    rowId: string,
+    answerComment: string,
+  ): Promise<unknown> {
+    const raw = await this.cachedFeedbackForm(userId, feedbackId);
     return portalFetch(
-      `${BASE}/feedback-service/feedbacks/students/update-status`,
-      "POST",
-      payload,
+      feedback2024Path(userId, feedbackId, "answer-comment"),
+      "PUT",
+      commentPayload(raw, userId, feedbackId, rowId, answerComment),
     );
+  }
+
+  async putFavoriteSubjects(
+    userId: string,
+    feedbackId: string,
+    subjectIds: string[],
+  ): Promise<unknown> {
+    const raw = await this.cachedFeedbackForm(userId, feedbackId);
+    return portalFetch(
+      feedback2024Path(userId, feedbackId, "favorite-subject-by-id"),
+      "PUT",
+      favoriteSubjectsPayload(raw, userId, feedbackId, subjectIds),
+    );
+  }
+
+  async putFavoriteTeacher(
+    userId: string,
+    feedbackId: string,
+    teacherId: string,
+    why: string,
+  ): Promise<unknown> {
+    const raw = await this.cachedFeedbackForm(userId, feedbackId);
+    return portalFetch(
+      feedback2024Path(userId, feedbackId, "favorite-teacher-by-id"),
+      "PUT",
+      favoriteTeacherPayload(raw, userId, feedbackId, teacherId, why),
+    );
+  }
+
+  async finishFeedback(userId: string, feedbackId: string): Promise<unknown> {
+    const result = await portalFetch(
+      feedback2024Path(userId, feedbackId, "finish"),
+      "PUT",
+      {},
+    );
+    this.feedbackForms.delete(this.feedbackKey(userId, feedbackId));
+    return result;
+  }
+
+  private feedbackKey(userId: string, feedbackId: string): string {
+    return `${userId}:${feedbackId}`;
+  }
+
+  private async loadFeedbackForm(
+    userId: string,
+    feedbackId: string,
+  ): Promise<RawFeedbackForm> {
+    const raw = await portalFetch<RawFeedbackForm>(
+      feedback2024Path(userId, feedbackId, "minimum-by-from-user-id"),
+    );
+    this.feedbackForms.set(this.feedbackKey(userId, feedbackId), raw);
+    return raw;
+  }
+
+  private cachedFeedbackForm(
+    userId: string,
+    feedbackId: string,
+  ): Promise<RawFeedbackForm> {
+    const cached = this.feedbackForms.get(this.feedbackKey(userId, feedbackId));
+    if (cached) return Promise.resolve(cached);
+    return this.loadFeedbackForm(userId, feedbackId);
   }
 
   // --- Homeworks ---
