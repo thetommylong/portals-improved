@@ -180,6 +180,7 @@
   "feedback.badgePending": "Not submitted",
   "feedback.badgeDone": "Submitted",
   "feedback.cardAria": "Open {name} (Not submitted)",
+  "feedback.cardAriaDone": "Open {name} (Submitted)",
   "feedback.empty": "No feedback forms yet.",
   "feedback.close": "Close",
   "feedback.submitting": "Submitting…",

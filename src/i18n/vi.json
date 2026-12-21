@@ -180,6 +180,7 @@
   "feedback.badgePending": "Chưa gửi",
   "feedback.badgeDone": "Đã gửi",
   "feedback.cardAria": "Mở {name} (Chưa gửi)",
+  "feedback.cardAriaDone": "Mở {name} (Đã gửi)",
   "feedback.empty": "Chưa có form phản hồi.",
   "feedback.close": "Đóng",
   "feedback.submitting": "Đang gửi…",

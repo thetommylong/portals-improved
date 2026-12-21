@@ -24,6 +24,7 @@
 
   let active: FeedbackCampaign | null = $state(null);
   let form: FeedbackForm | null = $state(null);
+  let viewing = $state(false);
   let lastTrigger = $state<HTMLElement>();
 
   const byName = (a: FeedbackCampaign, b: FeedbackCampaign) =>
@@ -75,18 +76,23 @@
 
   void load();
 
-  async function openForm(campaign: FeedbackCampaign): Promise<void> {
+  async function openForm(
+    campaign: FeedbackCampaign,
+    readonly = false,
+  ): Promise<void> {
     lastTrigger = document.activeElement as HTMLElement;
     try {
       form = await runtime.adapter.getFeedbackForm(
         studentId,
         campaign.feedbackId,
       );
+      viewing = readonly;
       active = campaign;
     } catch {
       notify(t("toast.feedbackOpenFailed"), "error");
       active = null;
       form = null;
+      viewing = false;
     }
   }
 
@@ -94,6 +100,7 @@
     if (!active) return;
     active = null;
     form = null;
+    viewing = false;
     requestAnimationFrame(() => lastTrigger?.focus());
     void load();
   }
@@ -152,22 +159,29 @@
         </h2>
         <ul class="feedback-list" aria-labelledby="fb-done">
           {#each sortedSubmitted as campaign (campaign.feedbackId)}
-            <li class="fb-card">
-              <header class="fb-card-head">
-                <div class="fb-card-titlewrap">
-                  <h3 class="fb-card-title">{campaign.name}</h3>
-                  <p class="fb-card-sub">
-                    {campaign.description || campaign.code}
-                  </p>
-                </div>
-                <span class="fb-badge fb-badge-done"
-                  >{t("feedback.badgeDone")}</span
-                >
-              </header>
-              <section class="mark-section">
-                <span class="mark-label">{t("label.deadline")}</span>
-                <span class="fb-text">{fmtDate(campaign.endDate)}</span>
-              </section>
+            <li class="fb-card-wrapper">
+              <button
+                type="button"
+                class="fb-card fb-card-button"
+                onclick={() => openForm(campaign, true)}
+                aria-label={t("feedback.cardAriaDone", { name: campaign.name })}
+              >
+                <header class="fb-card-head">
+                  <div class="fb-card-titlewrap">
+                    <h3 class="fb-card-title">{campaign.name}</h3>
+                    <p class="fb-card-sub">
+                      {campaign.description || campaign.code}
+                    </p>
+                  </div>
+                  <span class="fb-badge fb-badge-done"
+                    >{t("feedback.badgeDone")}</span
+                  >
+                </header>
+                <section class="mark-section">
+                  <span class="mark-label">{t("label.deadline")}</span>
+                  <span class="fb-text">{fmtDate(campaign.endDate)}</span>
+                </section>
+              </button>
             </li>
           {/each}
         </ul>
@@ -181,6 +195,7 @@
     userId={studentId}
     campaign={active}
     {form}
+    readonly={viewing}
     onClose={closeForm}
     onDone={closeForm}
   />

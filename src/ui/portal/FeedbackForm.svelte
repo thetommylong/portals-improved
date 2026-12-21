@@ -21,12 +21,14 @@
     userId,
     campaign,
     form,
+    readonly = false,
     onClose,
     onDone,
   }: {
     userId: string;
     campaign: FeedbackCampaign;
     form: FeedbackForm;
+    readonly?: boolean;
     onClose: () => void;
     onDone: () => void;
   } = $props();
@@ -46,7 +48,9 @@
   let pageHead = $state<HTMLElement>();
   let bodyEl = $state<HTMLElement>();
 
-  const canMutate = $derived(runtime.adapter.features.supportsMutations);
+  const canMutate = $derived(
+    !readonly && runtime.adapter.features.supportsMutations,
+  );
   const page = $derived(form.pages[pageIndex]);
   const lastPage = $derived(pageIndex >= form.pages.length - 1);
 
@@ -70,6 +74,7 @@
   }
 
   async function pickChoice(rowId: string, label: string): Promise<void> {
+    if (readonly) return;
     const answerOrder = Number(label);
     const prev = choices[rowId];
     choices = { ...choices, [rowId]: answerOrder };
@@ -92,6 +97,7 @@
   }
 
   async function saveComment(rowId: string): Promise<void> {
+    if (readonly) return;
     const value = comments[rowId] ?? "";
     if (value === (savedComments[rowId] ?? "") || !canMutate) return;
     try {
@@ -124,6 +130,7 @@
   }
 
   function toggleSubject(subjectId: string, checked: boolean): void {
+    if (readonly) return;
     const next = checked
       ? [...subjectIds, subjectId]
       : subjectIds.filter((id) => id !== subjectId);
@@ -131,7 +138,7 @@
   }
 
   async function saveTeacher(): Promise<void> {
-    if (!canMutate) return;
+    if (readonly || !canMutate) return;
     if (teacherId === savedTeacherId && why === savedWhy) return;
     try {
       await runtime.adapter.putFavoriteTeacher(
@@ -176,6 +183,10 @@
 
   async function goNext(): Promise<void> {
     if (!page) return;
+    if (readonly) {
+      await showPage(pageIndex + 1);
+      return;
+    }
     const missing = missingIds([page]);
     if (missing.length > 0) {
       rejectMissing(missing);
@@ -188,6 +199,10 @@
     event.preventDefault();
     if (!lastPage) {
       await goNext();
+      return;
+    }
+    if (readonly) {
+      onClose();
       return;
     }
     const missing = missingIds();
@@ -281,7 +296,8 @@
                         type="radio"
                         name={field.id}
                         value={label}
-                        required
+                        required={!readonly}
+                        disabled={readonly}
                         checked={choices[field.id] === Number(label)}
                         onchange={() => pickChoice(field.id, label)}
                       />
@@ -303,6 +319,7 @@
                   class="fb-textarea"
                   name={field.id}
                   rows="2"
+                  {readonly}
                   bind:value={comments[field.id]}
                   onblur={() => saveComment(field.id)}></textarea>
               </div>
@@ -317,6 +334,7 @@
                         name="favoriteSubjects"
                         value={subject.id}
                         checked={subjectIds.includes(subject.id)}
+                        disabled={readonly}
                         onchange={(e) =>
                           toggleSubject(subject.id, e.currentTarget.checked)}
                       />
@@ -335,6 +353,7 @@
                   class="fb-select"
                   name="favoriteTeacherId"
                   bind:value={teacherId}
+                  disabled={readonly}
                   onchange={() => saveTeacher()}
                 >
                   <option value="">{t("feedback.favoriteNone")}</option>
@@ -342,16 +361,19 @@
                     <option value={teacher.id}>{teacher.name}</option>
                   {/each}
                 </select>
-                <label class="fb-label" for="fb-why-teacher"
-                  >{t("feedback.whyTeacher")}</label
-                >
-                <textarea
-                  id="fb-why-teacher"
-                  class="fb-textarea"
-                  name="whyChooseThisTeacher"
-                  rows="2"
-                  bind:value={why}
-                  onblur={() => saveTeacher()}></textarea>
+                {#if !readonly || why}
+                  <label class="fb-label" for="fb-why-teacher"
+                    >{t("feedback.whyTeacher")}</label
+                  >
+                  <textarea
+                    id="fb-why-teacher"
+                    class="fb-textarea"
+                    name="whyChooseThisTeacher"
+                    rows="2"
+                    {readonly}
+                    bind:value={why}
+                    onblur={() => saveTeacher()}></textarea>
+                {/if}
               </div>
             {/if}
           {/each}
@@ -379,15 +401,19 @@
         >{submitting
           ? t("feedback.submitting")
           : lastPage
-            ? t("feedback.submit")
+            ? readonly
+              ? t("feedback.close")
+              : t("feedback.submit")
             : t("feedback.next")}</button
       >
-      <button
-        class="btn-secondary"
-        type="button"
-        onclick={onClose}
-        disabled={submitting}>{t("feedback.cancel")}</button
-      >
+      {#if !readonly}
+        <button
+          class="btn-secondary"
+          type="button"
+          onclick={onClose}
+          disabled={submitting}>{t("feedback.cancel")}</button
+        >
+      {/if}
     </footer>
   </form>
 </dialog>
@@ -525,6 +551,11 @@
     font-size: var(--font-label);
     color: var(--text);
     cursor: pointer;
+  }
+
+  .fb-opt:has(input:disabled),
+  .fb-check:has(input:disabled) {
+    cursor: default;
   }
 
   .fb-opt input,
