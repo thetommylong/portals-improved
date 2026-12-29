@@ -128,7 +128,7 @@
   min-height: 0;
 }
 
-.chat-rail.open .chat-panel {
+#fsp-qol-root .chat-rail.open aside.chat-panel {
   opacity: 1;
   transform: translateX(0);
 }
