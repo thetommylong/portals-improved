@@ -42,7 +42,8 @@ import {
   isJwtExpired,
   parseJwtPayload,
 } from "./fsp-auth-token";
-import { REAUTH_POPUP_NAME } from "../gate";
+import { REAUTH_POPUP_KEY, REAUTH_POPUP_NAME } from "../gate";
+import { consumeReauthHandoff, resetReauthHandoff } from "./fsp-reauth-handoff";
 import { compactFspToolResult } from "./fsp-tool-compact";
 import {
   dismissInterruptedAuthStatus,
@@ -349,8 +350,18 @@ export class FspLiveAdapter implements PortalAdapter {
     // Empty URL reuses an existing named window without navigating it. Opening
     // rootUrl again would kick Cloudflare / FEID mid-challenge and can spawn a
     // second portal window in some browsers.
+    resetReauthHandoff();
+
     const popup = window.open("", REAUTH_POPUP_NAME, features);
     if (!popup) return Promise.resolve(false);
+
+    // Mark before navigation. about:blank is same-origin with the opener, and
+    // this tab's sessionStorage survives the later FEID hop. Name may not.
+    try {
+      popup.sessionStorage.setItem(REAUTH_POPUP_KEY, "1");
+    } catch {
+      // Cross-origin reuse — marker should already be on that tab.
+    }
 
     try {
       const href = popup.location.href;
@@ -371,7 +382,12 @@ export class FspLiveAdapter implements PortalAdapter {
       const finish = (ok: boolean) => {
         try {
           if (!popup.closed) {
-            // Drop the reauth name before close so a leftover tab can boot.
+            // Drop the reauth markers before close so a leftover tab can boot.
+            try {
+              popup.sessionStorage.removeItem(REAUTH_POPUP_KEY);
+            } catch {
+              // ignore
+            }
             try {
               popup.name = "";
             } catch {
@@ -388,33 +404,38 @@ export class FspLiveAdapter implements PortalAdapter {
 
       const tick = () => {
         try {
-          if (popup.closed) {
-            finish(false);
-            return;
-          }
-          try {
-            if (!isCloudflareChallengeWindow(popup)) {
-              const hash = popup.location.hash || "";
-              if (isAuthStatusRetryWall(hash)) {
-                if (!statusWallHandled) {
-                  statusWallHandled = true;
-                  dismissInterruptedAuthStatus(popup);
-                }
-              } else {
-                statusWallHandled = false;
-              }
-            }
-          } catch {
-            // location may throw cross-origin; token copy still attempted below.
-          }
-          if (copyFreshOidcBlobs(popup.sessionStorage, sessionStorage)) {
+          // popup.closed is not trustworthy after a COOP challenge: the
+          // window can still be open and finish login on its own.
+          if (consumeReauthHandoff()) {
             finish(true);
             return;
+          }
+          if (!popup.closed) {
+            try {
+              if (!isCloudflareChallengeWindow(popup)) {
+                const hash = popup.location.hash || "";
+                if (isAuthStatusRetryWall(hash)) {
+                  if (!statusWallHandled) {
+                    statusWallHandled = true;
+                    dismissInterruptedAuthStatus(popup);
+                  }
+                } else {
+                  statusWallHandled = false;
+                }
+              }
+            } catch {
+              // location may throw cross-origin; token copy still attempted below.
+            }
+            if (copyFreshOidcBlobs(popup.sessionStorage, sessionStorage)) {
+              finish(true);
+              return;
+            }
           }
         } catch {
           // Cross-origin during IdP redirect — keep polling.
         }
         if (Date.now() - startedAt > timeoutMs) {
+          resetReauthHandoff();
           finish(false);
           return;
         }

@@ -8,11 +8,15 @@ const ADAPTER_KEY = "portal:adapter";
 
 /**
  * `window.name` for the SSO popup opened by `FspLiveAdapter.reauthenticate`.
- * Survives same-window IdP redirects; gate must stay idle so the shell does
- * not `replaceChildren` over the portal login page in that popup.
- * Opener clears the name in `finish` before `close` so a leftover tab can boot.
+ * Browsers may clear the name on a cross-site hop to FEID, so the popup also
+ * keeps `REAUTH_POPUP_KEY` in its own sessionStorage. Gate must stay idle so
+ * the shell does not `replaceChildren` over the portal login page.
+ * Opener clears both in `finish` before `close` so a leftover tab can boot.
  */
 export const REAUTH_POPUP_NAME = "fsp-reauth";
+
+/** Per-tab marker. Not localStorage: that store is shared with the main tab. */
+export const REAUTH_POPUP_KEY = "pi:reauth-popup";
 
 /** Lightweight host gate — safe to import from the userscript entry before
  *  loading the shell/adapters bundle. */
@@ -55,12 +59,17 @@ export function isAuthInterstitial(): boolean {
 
 /**
  * True inside the live SSO popup (`window.open(..., REAUTH_POPUP_NAME)`).
- * Name alone is enough: Cloudflare/COOP often nulls `opener` before the
- * challenge title exists, and reclaiming the name then boots the shell over
- * Turnstile. Parent clears `popup.name` before close when reauth finishes.
+ * Name or the session marker is enough: Cloudflare/COOP often nulls `opener`
+ * before the challenge title exists, and a cross-site FEID hop can clear the
+ * name before Turnstile paints. Parent clears both before close.
  */
 export function isReauthPopup(): boolean {
-  return window.name === REAUTH_POPUP_NAME;
+  if (window.name === REAUTH_POPUP_NAME) return true;
+  try {
+    return sessionStorage.getItem(REAUTH_POPUP_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 /**
