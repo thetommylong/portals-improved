@@ -132,4 +132,17 @@ describe("gate", () => {
     expect(isAuthInterstitial()).toBe(true);
     expect(shouldBoot()).toBe(false);
   });
+
+  it("stays idle when the session marker is set and the name is gone", async () => {
+    // Cross-site FEID return can clear window.name before Turnstile paints.
+    stubLocation("fsp.fpt.edu.vn", "", "", null, "");
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => (key === "pi:reauth-popup" ? "1" : null),
+    });
+    const { shouldBoot, isReauthPopup, REAUTH_POPUP_KEY } =
+      await import("./gate");
+    expect(REAUTH_POPUP_KEY).toBe("pi:reauth-popup");
+    expect(isReauthPopup()).toBe(true);
+    expect(shouldBoot()).toBe(false);
+  });
 });
